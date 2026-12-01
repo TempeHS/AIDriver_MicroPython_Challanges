@@ -482,26 +482,40 @@ class UltrasonicSensor:
         good = []  # distances from pings that gave a sensible answer
         failure = None  # the last thing that went wrong
         out_of_range_mm = None
+        misses = 0  # pings in a row that heard nothing (or only far away)
 
         for _ in range(_PING_ATTEMPTS):
             duration = self._ping()
 
-            if duration in (self._STUCK, self._NO_ECHO, self._OS_ERROR):
-                # A real answer (or a real fault): pinging again won't help
-                # and nothing-in-range would cost a long wait each time
+            if duration in (self._STUCK, self._OS_ERROR):
+                # A real fault: pinging again won't help
                 failure = duration
                 break
-            if duration < 0:
+
+            if duration == self._NO_ECHO:
+                distance_mm = None
+            elif duration < 0:
                 failure = duration  # no answer: often a one-off, try again
                 continue
+            else:
+                # Sound speed: 343.2 m/s = 0.3432 mm/us; the echo goes there
+                # and back, so distance = time * 0.3432 / 2 = time * 100 // 582
+                distance_mm = duration * 100 // 582
 
-            # Sound speed: 343.2 m/s = 0.3432 mm/us; the echo goes there and
-            # back, so distance = time * 0.3432 / 2 = time * 100 // 582
-            distance_mm = duration * 100 // 582
-            if distance_mm > self.max_distance_mm:
-                # Something far away: a real answer, no point retrying
-                failure, out_of_range_mm = "range", distance_mm
-                break
+            if distance_mm is None or distance_mm > self.max_distance_mm:
+                # Heard nothing, or only something far away. Cheap sensors
+                # often miss the echo from a nearby object, so try again;
+                # two misses in a row means nothing really is in range.
+                if distance_mm is None:
+                    failure = self._NO_ECHO
+                else:
+                    failure, out_of_range_mm = "range", distance_mm
+                misses += 1
+                if misses >= 2 and not good:
+                    break
+                continue
+            misses = 0
+
             if distance_mm < _MIN_DISTANCE_MM:
                 # Too close, or a stray echo: try again
                 failure, out_of_range_mm = "range", distance_mm

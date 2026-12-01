@@ -326,7 +326,20 @@ def test_long_echo_means_nothing_in_range_not_wiring(fresh, capsys):
     out = capsys.readouterr().out
     assert "No echo – nothing in range?" in out
     assert "wiring" not in out
-    assert len(calls) == 1  # a real answer: no slow retries
+    assert len(calls) == 2  # checked once more, then given up
+
+
+def test_missed_echo_from_nearby_object_is_retried(fresh, capsys):
+    _pulses(fresh, [-1, 520, 515])  # cheap sensor misses the first echo
+
+    assert abs(fresh.robot.read_distance() - 517) <= 1
+    assert "[AIDriver]" not in capsys.readouterr().out
+
+
+def test_far_echo_past_the_object_is_retried(fresh):
+    _pulses(fresh, [2400, 600, 600])  # first ping heard the wall behind
+
+    assert fresh.robot.read_distance() == 600
 
 
 def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
