@@ -241,7 +241,8 @@ def test_pings_are_spaced_out(fresh):
         return int(fresh.sensor["mm"] * 5.82)
 
     fresh.m.time_pulse_us = pulse
-    fresh.robot.read_distance()
+    fresh.clock["ms"] += 1000
+    fresh.robot.read_distance()  # a new reading: two pings
     fresh.robot.read_distance()  # straight away, as in a tight loop
 
     assert len(times) >= 3
@@ -249,8 +250,13 @@ def test_pings_are_spaced_out(fresh):
     assert min(gaps) >= fresh.m._TRIGGER_GAP_MS
 
 
-def _pulses(fresh, values_mm):
-    """Make the sensor answer with these distances (or raw codes) in turn."""
+def _pulses(fresh, values_mm, fresh_reading=True):
+    """Make the sensor answer with these distances (or raw codes) in turn.
+
+    Unless fresh_reading is False, the next reading comes long after the
+    last one, so it can't be trusted on a single ping."""
+    if fresh_reading:
+        fresh.clock["ms"] += 1000
     queue = list(values_mm)
     calls = []
 
@@ -283,6 +289,36 @@ def test_sensor_that_misses_one_ping_still_reads(fresh, capsys):
 
     assert fresh.robot.read_distance() == 500
     assert "[AIDriver]" not in capsys.readouterr().out
+
+
+def test_ping_matching_last_reading_is_trusted_alone(fresh):
+    calls = _pulses(fresh, [520, 999], fresh_reading=False)  # 500 mm just now
+
+    assert abs(fresh.robot.read_distance() - 520) <= 1
+    assert len(calls) == 1
+
+
+def test_big_jump_from_last_reading_is_confirmed(fresh):
+    calls = _pulses(fresh, [900, 500, 500], fresh_reading=False)  # 500 mm just now
+
+    assert fresh.robot.read_distance() == 500  # the 900 was a stray echo
+    assert len(calls) == 3
+
+
+def test_old_reading_is_not_trusted(fresh):
+    calls = _pulses(fresh, [500, 500])  # last reading was a second ago
+
+    assert fresh.robot.read_distance() == 500
+    assert len(calls) == 2
+
+
+def test_failed_reading_means_next_one_is_confirmed(fresh):
+    calls = _pulses(fresh, [-1, -1, 500, 500], fresh_reading=False)
+    assert fresh.robot.read_distance() == -1
+
+    fresh.clock["ms"] += 10  # straight after the failure
+    assert fresh.robot.read_distance() == 500
+    assert len(calls) == 4  # the 500 was checked with a second ping
 
 
 def test_too_close_glitch_is_retried(fresh):

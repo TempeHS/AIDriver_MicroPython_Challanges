@@ -162,8 +162,9 @@ _last_heartbeat_ms = 0
 _DISTANCE_LOG_MS = 1000
 _DISTANCE_LOG_CHANGE_MM = 100
 
-# Ultrasonic timing, chosen to suit cheap HC-SR04 clones as well as the real
-# thing:
+# Ultrasonic timing, tuned for the RCWL-1601 (an HC-SR04 compatible sensor
+# that runs at 3.3 V, so its ECHO output is safe for the Pico without a
+# divider; range 20-4500 mm), and still safe for HC-SR04s and their clones:
 # - Sensors stop answering if triggered again too soon after the last ping
 #   (old echoes are still bouncing around), so pings are kept this far apart.
 _TRIGGER_GAP_MS = 60
@@ -181,6 +182,11 @@ _ECHO_TIMEOUT_US = 15000
 _PING_ATTEMPTS = 3
 _PING_AGREE_MM = 30
 _MIN_DISTANCE_MM = 20
+# - A single ping is enough when it is this close to a reading taken this
+#   recently, so a loop reading a steady or slowly changing distance gets one
+#   ping per reading (~60 ms faster). Big jumps are still checked twice.
+_TRACK_MS = 250
+_TRACK_MM = 60
 
 # Ultrasonic sensor inline warning state
 _ultrasonic_fail_count = 0
@@ -401,11 +407,11 @@ def _led_heartbeat_ok():
 
 class UltrasonicSensor:
     """
-    HC-SR04 Ultrasonic Sensor class for distance measurement.
+    RCWL-1601 / HC-SR04 Ultrasonic Sensor class for distance measurement.
 
-    Tuned to work with cheap clone sensors: pings are spaced out, the
-    trigger pulse is long, ECHO has a pull-down, and each reading checks
-    more than one ping so a single bad echo is ignored.
+    Pings are spaced out, the trigger pulse is long and ECHO has a
+    pull-down. A new distance is confirmed by a second ping so a single bad
+    echo is ignored; a ping that matches the last reading is trusted alone.
     """
 
     # What a single ping can come back with (see _ping)
@@ -432,6 +438,8 @@ class UltrasonicSensor:
         self.timeout_us = _ECHO_TIMEOUT_US
 
         self._last_ping_ms = None  # when the last trigger was sent
+        self._last_good_mm = None  # the last distance returned, and when
+        self._last_good_ms = 0
         self._last_logged_mm = None
         self._last_logged_ms = 0
         self._last_error = None
@@ -522,6 +530,8 @@ class UltrasonicSensor:
                 continue
 
             good.append(distance_mm)
+            if len(good) == 1 and self._matches_last_reading(distance_mm):
+                break  # carries on from the last reading: trust it
             if len(good) == 2 and abs(good[0] - good[1]) <= _PING_AGREE_MM:
                 break  # two pings agree: no need for a third
 
@@ -531,9 +541,14 @@ class UltrasonicSensor:
                 result = (good[0] + good[1]) // 2
             else:
                 result = good[len(good) // 2]  # median: ignores one bad ping
+            result = int(result)
+            self._last_good_mm = result
+            self._last_good_ms = ticks_ms()
             _ultrasonic_warn_clear()
-            self._log_reading(int(result))
-            return int(result)
+            self._log_reading(result)
+            return result
+
+        self._last_good_mm = None  # next good reading must be confirmed
 
         if failure == self._STUCK:
             _ultrasonic_warn_inline(
@@ -558,6 +573,14 @@ class UltrasonicSensor:
                 "Sensor error – check wiring", "ultrasonic timeout or invalid echo"
             )
         return -1
+
+    def _matches_last_reading(self, distance_mm):
+        """True if distance_mm is close to a reading returned very recently."""
+        return (
+            self._last_good_mm is not None
+            and ticks_diff(ticks_ms(), self._last_good_ms) <= _TRACK_MS
+            and abs(distance_mm - self._last_good_mm) <= _TRACK_MM
+        )
 
     def _log_reading(self, result):
         """Log a good reading, at most once a second or on a big change, so a
