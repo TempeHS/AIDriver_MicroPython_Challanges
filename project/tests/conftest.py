@@ -53,10 +53,12 @@ def _install_machine_stub():
         IN = 0
         OUT = 1
         PULL_UP = 2
+        PULL_DOWN = 3
 
-        def __init__(self, pin_id, mode=None):
+        def __init__(self, pin_id, mode=None, pull=None):
             self.id = pin_id
             self.mode = mode
+            self.pull = pull
             self._value = 1
 
         def on(self):

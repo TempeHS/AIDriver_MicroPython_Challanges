@@ -162,23 +162,40 @@ _last_heartbeat_ms = 0
 _DISTANCE_LOG_MS = 1000
 _DISTANCE_LOG_CHANGE_MM = 100
 
-# After a reading with no echo the sensor holds ECHO high for ~38 ms (up to
-# ~200 ms on some clones). Wait this long for it before trying again, and
-# only call the pin stuck after this many readings in a row find it high.
-_ECHO_SETTLE_MS = 60
-_ECHO_STUCK_READS = 5
+# Ultrasonic timing, chosen to suit cheap HC-SR04 clones as well as the real
+# thing:
+# - Sensors stop answering if triggered again too soon after the last ping
+#   (old echoes are still bouncing around), so pings are kept this far apart.
+_TRIGGER_GAP_MS = 60
+# - Some clones ignore the 10 us trigger in the datasheet; 20 us works on all.
+_TRIGGER_PULSE_US = 20
+# - After a ping with no echo the sensor holds ECHO high for ~38 ms, and up
+#   to ~200 ms on some clones. Wait this long for it before calling it stuck.
+_ECHO_SETTLE_MS = 250
+# - Longest echo worth waiting for: 2000 mm is ~11.6 ms there and back, plus
+#   the delay before the sensor starts its pulse.
+_ECHO_TIMEOUT_US = 15000
+# - Cheap sensors often give one bad reading among good ones, so a reading
+#   takes up to this many pings and needs two that agree (within the
+#   tolerance), or uses the middle one of three.
+_PING_ATTEMPTS = 3
+_PING_AGREE_MM = 30
+_MIN_DISTANCE_MM = 20
 
 # Ultrasonic sensor inline warning state
 _ultrasonic_fail_count = 0
 _ultrasonic_warned = None  # The warning currently being printed, if any
 
 
-def _ultrasonic_warn_inline(message):
+def _ultrasonic_warn_inline(message, log_message=None):
     """Print a warning once, then add dots for each subsequent failure.
 
     This approach works in all terminals including Arduino Lab which
     doesn't support carriage return for in-place updates. A different
     message (e.g. "stuck HIGH" after "No echo") starts a new line.
+
+    log_message, if given, goes to the event log once each time this
+    warning starts (not for every dot), so a failing loop can't flood it.
     """
     global _ultrasonic_fail_count, _ultrasonic_warned
 
@@ -189,6 +206,11 @@ def _ultrasonic_warn_inline(message):
         print()
         print("[AIDriver] " + message, end="")
         _ultrasonic_warned = message
+        if log_message and eventlog is not None:
+            try:
+                eventlog.log_event(log_message)
+            except Exception:
+                pass
     else:
         # Same warning again: just add a dot
         print(".", end="")
@@ -380,7 +402,17 @@ def _led_heartbeat_ok():
 class UltrasonicSensor:
     """
     HC-SR04 Ultrasonic Sensor class for distance measurement.
+
+    Tuned to work with cheap clone sensors: pings are spaced out, the
+    trigger pulse is long, ECHO has a pull-down, and each reading checks
+    more than one ping so a single bad echo is ignored.
     """
+
+    # What a single ping can come back with (see _ping)
+    _NO_ECHO = -1  # ECHO went high but no echo came back: nothing in range
+    _NO_ANSWER = -2  # ECHO never went high: the sensor did not respond
+    _STUCK = -3  # ECHO was still high before we triggered
+    _OS_ERROR = -4
 
     def __init__(self, trig_pin, echo_pin):
         """
@@ -391,17 +423,54 @@ class UltrasonicSensor:
             echo_pin: GPIO pin for echo signal.
         """
         self.trig_pin = Pin(trig_pin, Pin.OUT)
-        self.echo_pin = Pin(echo_pin, Pin.IN)
+        # Pull-down so a weak or floating ECHO line reads LOW, not noise
+        self.echo_pin = Pin(echo_pin, Pin.IN, Pin.PULL_DOWN)
         self.trig_pin.off()
 
         # Sensor configuration
         self.max_distance_mm = 2000  # Max sensor range in mm
-        # Timeout: 30,000μs allows ~2x longer echo wait (500 * 2 * 30)
-        self.timeout_us = 30000
+        self.timeout_us = _ECHO_TIMEOUT_US
 
-        self._echo_high_reads = 0  # readings in a row that found ECHO high
+        self._last_ping_ms = None  # when the last trigger was sent
         self._last_logged_mm = None
         self._last_logged_ms = 0
+        self._last_error = None
+
+    def _ping(self):
+        """Send one trigger pulse and return the echo length in microseconds,
+        or one of the negative _NO_ECHO/_NO_ANSWER/_STUCK/_OS_ERROR codes."""
+        # Leave a gap since the last ping, or the sensor may not answer
+        if self._last_ping_ms is not None:
+            wait = _TRIGGER_GAP_MS - ticks_diff(ticks_ms(), self._last_ping_ms)
+            if wait > 0:
+                sleep_ms(wait)
+
+        # ECHO must be LOW before triggering. It is still HIGH for a while
+        # after a ping that got no echo (a long while on some clones).
+        if self.echo_pin.value() != 0:
+            start = ticks_ms()
+            while (
+                self.echo_pin.value() != 0
+                and ticks_diff(ticks_ms(), start) < _ECHO_SETTLE_MS
+            ):
+                sleep_us(200)
+            if self.echo_pin.value() != 0:
+                return self._STUCK
+
+        self.trig_pin.off()
+        sleep_us(5)
+        self.trig_pin.on()
+        sleep_us(_TRIGGER_PULSE_US)
+        self.trig_pin.off()
+        self._last_ping_ms = ticks_ms()
+
+        try:
+            # -1: ECHO stayed high past the timeout (no echo came back)
+            # -2: ECHO never went high (the sensor did not answer)
+            return time_pulse_us(self.echo_pin, 1, self.timeout_us)
+        except OSError as exc:
+            self._last_error = exc
+            return self._OS_ERROR
 
     def read_distance_mm(self):
         """
@@ -410,126 +479,91 @@ class UltrasonicSensor:
         Returns:
             int: Distance in millimeters, or -1 if the reading is out of range or fails.
         """
-        # Pre-check: ECHO must be LOW before triggering. It is still HIGH for
-        # a while after a reading that got no echo, so wait for it first.
-        if self.echo_pin.value() != 0:
-            start = ticks_ms()
-            while (
-                self.echo_pin.value() != 0
-                and ticks_diff(ticks_ms(), start) < _ECHO_SETTLE_MS
-            ):
-                sleep_us(200)
-        if self.echo_pin.value() != 0:
-            self._echo_high_reads += 1
-            if self._echo_high_reads < _ECHO_STUCK_READS:
-                # Probably just the long pulse after "nothing in range"
-                _ultrasonic_warn_inline("No echo – nothing in range?")
-                return -1
-            _ultrasonic_warn_inline("Echo pin stuck HIGH – check wiring")
-            if _ultrasonic_fail_count <= 3 and eventlog is not None:
-                try:
-                    eventlog.log_event("ultrasonic echo pin stuck high")
-                except Exception:
-                    pass
-            return -1
-        self._echo_high_reads = 0
+        good = []  # distances from pings that gave a sensible answer
+        failure = None  # the last thing that went wrong
+        out_of_range_mm = None
 
-        # Send a 10μs trigger pulse with 5μs stabilization
-        self.trig_pin.off()
-        sleep_us(5)
-        self.trig_pin.on()
-        sleep_us(10)
-        self.trig_pin.off()
+        for _ in range(_PING_ATTEMPTS):
+            duration = self._ping()
 
-        try:
-            # Measure the duration of the echo pulse (with retry on failure)
-            duration = time_pulse_us(self.echo_pin, 1, self.timeout_us)
-
-            # time_pulse_us returns -1 if ECHO went high but stayed high
-            # longer than the timeout (no echo came back: nothing in range)
-            # and -2 if ECHO never went high (the sensor did not answer).
-            if duration == -1:
-                _ultrasonic_warn_inline("No echo – nothing in range?")
-                if _ultrasonic_fail_count <= 3 and eventlog is not None:
-                    try:
-                        eventlog.log_event("ultrasonic: no echo (nothing in range)")
-                    except Exception:
-                        pass
-                return -1
-
+            if duration in (self._STUCK, self._NO_ECHO, self._OS_ERROR):
+                # A real answer (or a real fault): pinging again won't help
+                # and nothing-in-range would cost a long wait each time
+                failure = duration
+                break
             if duration < 0:
-                # Retry once after brief delay to handle transient issues
-                sleep_ms(20)  # Let sensor settle
-                self.trig_pin.off()
-                sleep_us(5)
-                self.trig_pin.on()
-                sleep_us(10)
-                self.trig_pin.off()
-                duration = time_pulse_us(self.echo_pin, 1, self.timeout_us)
+                failure = duration  # no answer: often a one-off, try again
+                continue
 
-                # If still failing after retry, report error
-                if duration < 0:
-                    _ultrasonic_warn_inline("Sensor error – check wiring")
-                    # Only log to eventlog on first few failures to avoid log spam
-                    if _ultrasonic_fail_count <= 3 and eventlog is not None:
-                        try:
-                            eventlog.log_event("ultrasonic timeout or invalid echo")
-                        except Exception:
-                            pass
-                    return -1
-
-            # Calculate distance in mm using integer math (avoids floating point)
-            # Sound speed: 343.2 m/s = 0.3432 mm/μs
-            # distance = (time * speed) / 2, so: time * 100 // 582
+            # Sound speed: 343.2 m/s = 0.3432 mm/us; the echo goes there and
+            # back, so distance = time * 0.3432 / 2 = time * 100 // 582
             distance_mm = duration * 100 // 582
+            if distance_mm > self.max_distance_mm:
+                # Something far away: a real answer, no point retrying
+                failure, out_of_range_mm = "range", distance_mm
+                break
+            if distance_mm < _MIN_DISTANCE_MM:
+                # Too close, or a stray echo: try again
+                failure, out_of_range_mm = "range", distance_mm
+                continue
 
-            # Check if the reading is within the valid range (20mm to 2000mm)
-            if 20 <= distance_mm <= self.max_distance_mm:
-                # Clear any inline warning since we got a good reading
-                _ultrasonic_warn_clear()
-                result = int(distance_mm)
-                
-                # Log AFTER timing-sensitive measurement is complete. Only
-                # log once a second or on a big change, so a sensor loop
-                # cannot flood the log.
-                now = ticks_ms()
-                if eventlog is not None and (
-                    self._last_logged_mm is None
-                    or ticks_diff(now, self._last_logged_ms) >= _DISTANCE_LOG_MS
-                    or abs(result - self._last_logged_mm) >= _DISTANCE_LOG_CHANGE_MM
-                ):
-                    self._last_logged_mm = result
-                    self._last_logged_ms = now
-                    try:
-                        # log_reading keeps a drive/hold repeat collapsed
-                        log = getattr(eventlog, "log_reading", eventlog.log_event)
-                        log("distance reading: {} mm".format(result))
-                    except Exception:
-                        pass
-                return result
+            good.append(distance_mm)
+            if len(good) == 2 and abs(good[0] - good[1]) <= _PING_AGREE_MM:
+                break  # two pings agree: no need for a third
 
-            # Out of range – likely too close, too far, or pointing into open space
-            _ultrasonic_warn_inline("Out of range ({}mm)".format(int(distance_mm)))
-            # Only log to eventlog on first few failures to avoid log spam
-            if _ultrasonic_fail_count <= 3 and eventlog is not None:
-                try:
-                    eventlog.log_event(
-                        "ultrasonic out of range: {} mm".format(int(distance_mm))
-                    )
-                except Exception:
-                    pass
-            return -1
+        if good:
+            good.sort()
+            if len(good) == 2:
+                result = (good[0] + good[1]) // 2
+            else:
+                result = good[len(good) // 2]  # median: ignores one bad ping
+            _ultrasonic_warn_clear()
+            self._log_reading(int(result))
+            return int(result)
 
-        except OSError as exc:
-            # This can occur if there's an issue with time_pulse_us or pin configuration
-            _ultrasonic_warn_inline("OSError – check pins & power")
-            # Only log to eventlog on first few failures to avoid log spam
-            if _ultrasonic_fail_count <= 3 and eventlog is not None:
-                try:
-                    eventlog.log_event("ultrasonic OSError: {}".format(exc))
-                except Exception:
-                    pass
-            return -1
+        if failure == self._STUCK:
+            _ultrasonic_warn_inline(
+                "Echo pin stuck HIGH – check wiring", "ultrasonic echo pin stuck high"
+            )
+        elif failure == self._NO_ECHO:
+            _ultrasonic_warn_inline(
+                "No echo – nothing in range?", "ultrasonic: no echo (nothing in range)"
+            )
+        elif failure == self._OS_ERROR:
+            _ultrasonic_warn_inline(
+                "OSError – check pins & power",
+                "ultrasonic OSError: {}".format(self._last_error),
+            )
+        elif failure == "range":
+            _ultrasonic_warn_inline(
+                "Out of range ({}mm)".format(int(out_of_range_mm)),
+                "ultrasonic out of range: {} mm".format(int(out_of_range_mm)),
+            )
+        else:
+            _ultrasonic_warn_inline(
+                "Sensor error – check wiring", "ultrasonic timeout or invalid echo"
+            )
+        return -1
+
+    def _log_reading(self, result):
+        """Log a good reading, at most once a second or on a big change, so a
+        sensor loop cannot flood the log."""
+        if eventlog is None:
+            return
+        now = ticks_ms()
+        if (
+            self._last_logged_mm is None
+            or ticks_diff(now, self._last_logged_ms) >= _DISTANCE_LOG_MS
+            or abs(result - self._last_logged_mm) >= _DISTANCE_LOG_CHANGE_MM
+        ):
+            self._last_logged_mm = result
+            self._last_logged_ms = now
+            try:
+                # log_reading keeps a drive/hold repeat collapsed
+                log = getattr(eventlog, "log_reading", eventlog.log_event)
+                log("distance reading: {} mm".format(result))
+            except Exception:
+                pass
 
 
 class L298N:

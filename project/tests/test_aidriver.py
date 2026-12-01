@@ -156,13 +156,15 @@ def test_stop_hook_does_nothing_when_robot_never_used(monkeypatch):
 
 
 def test_distance_readings_are_logged_at_most_once_a_second(fresh):
-    for i in range(30):  # 3 s of readings every 100 ms, 10 mm apart
+    start = fresh.clock["ms"]
+    for i in range(30):  # readings 100 ms apart, 10 mm apart
         fresh.sensor["mm"] = 1000 - i * 10
         assert fresh.robot.read_distance() > 0
         fresh.clock["ms"] += 100
 
+    seconds = (fresh.clock["ms"] - start) / 1000
     readings = [m for m in fresh.log if m.startswith("distance reading")]
-    assert 3 <= len(readings) <= 4
+    assert seconds - 1 <= len(readings) <= seconds + 1
 
 
 def test_big_distance_change_is_logged_straight_away(fresh):
@@ -199,13 +201,14 @@ def test_zero_speed_does_not_warn(fresh, capsys):
     assert "Speed 0" not in capsys.readouterr().out
 
 
-def test_echo_still_high_from_last_reading_is_waited_for(fresh, capsys):
+def test_clone_long_echo_from_last_reading_is_waited_for(fresh, capsys):
     pin = fresh.robot.ultrasonic.echo_pin
     pin.value(1)
     real_value = pin.value
+    ends = fresh.clock["ms"] + 200  # a clone holding ECHO high for 200 ms
 
-    def value(val=None):  # the echo pulse ends 40 ms after we start waiting
-        if val is None and fresh.clock["ms"] >= 40:
+    def value(val=None):
+        if val is None and fresh.clock["ms"] >= ends:
             pin._value = 0
         return real_value(val)
 
@@ -215,15 +218,77 @@ def test_echo_still_high_from_last_reading_is_waited_for(fresh, capsys):
     assert "stuck" not in capsys.readouterr().out
 
 
-def test_echo_blamed_on_wiring_only_after_several_reads(fresh, capsys):
+def test_echo_stuck_high_is_reported_and_logged_once(fresh, capsys):
     fresh.robot.ultrasonic.echo_pin.value(1)
 
-    for _ in range(4):
+    for _ in range(5):
         assert fresh.robot.read_distance() == -1
-    assert "stuck HIGH" not in capsys.readouterr().out
 
-    assert fresh.robot.read_distance() == -1
-    assert "stuck HIGH" in capsys.readouterr().out
+    assert "Echo pin stuck HIGH – check wiring" in capsys.readouterr().out
+    assert fresh.log.count("ultrasonic echo pin stuck high") == 1
+
+
+def test_echo_pin_has_pull_down(fresh):
+    pin = fresh.robot.ultrasonic.echo_pin
+    assert pin.pull == fresh.m.Pin.PULL_DOWN
+
+
+def test_pings_are_spaced_out(fresh):
+    times = []
+
+    def pulse(pin, level, timeout):
+        times.append(fresh.clock["ms"])
+        return int(fresh.sensor["mm"] * 5.82)
+
+    fresh.m.time_pulse_us = pulse
+    fresh.robot.read_distance()
+    fresh.robot.read_distance()  # straight away, as in a tight loop
+
+    assert len(times) >= 3
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    assert min(gaps) >= fresh.m._TRIGGER_GAP_MS
+
+
+def _pulses(fresh, values_mm):
+    """Make the sensor answer with these distances (or raw codes) in turn."""
+    queue = list(values_mm)
+    calls = []
+
+    def pulse(pin, level, timeout):
+        value = queue.pop(0)
+        calls.append(value)
+        return value if value < 0 else int(value * 5.82)
+
+    fresh.m.time_pulse_us = pulse
+    return calls
+
+
+def test_one_bad_ping_is_ignored(fresh, capsys):
+    calls = _pulses(fresh, [500, 900, 505])  # a stray echo in the middle
+
+    assert abs(fresh.robot.read_distance() - 505) <= 1  # the median
+    assert len(calls) == 3
+    assert "[AIDriver]" not in capsys.readouterr().out
+
+
+def test_two_agreeing_pings_are_enough(fresh):
+    calls = _pulses(fresh, [500, 510, 999])
+
+    assert abs(fresh.robot.read_distance() - 505) <= 1
+    assert len(calls) == 2
+
+
+def test_sensor_that_misses_one_ping_still_reads(fresh, capsys):
+    _pulses(fresh, [-2, 500, 500])
+
+    assert fresh.robot.read_distance() == 500
+    assert "[AIDriver]" not in capsys.readouterr().out
+
+
+def test_too_close_glitch_is_retried(fresh):
+    _pulses(fresh, [5, 400, 400])
+
+    assert fresh.robot.read_distance() == 400
 
 
 def test_hold_state_negative_does_not_wait_and_warns(fresh, capsys):
@@ -255,12 +320,13 @@ def test_heartbeat_never_asks_for_less_than_8_hz(fresh):
 
 
 def test_long_echo_means_nothing_in_range_not_wiring(fresh, capsys):
-    fresh.m.time_pulse_us = lambda pin, level, timeout: -1  # echo longer than timeout
+    calls = _pulses(fresh, [-1, -1, -1])  # echo longer than timeout
 
     assert fresh.robot.read_distance() == -1
     out = capsys.readouterr().out
     assert "No echo – nothing in range?" in out
     assert "wiring" not in out
+    assert len(calls) == 1  # a real answer: no slow retries
 
 
 def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
