@@ -18,6 +18,7 @@ const RobotConnection = {
   // Robot output buffering for the debug panel
   outputRest: "",
   outputQueue: [],
+  heldTraceback: null, // a traceback held until we know it isn't KeyboardInterrupt
   outputTimer: null,
   outputFlushMs: 100,
   maxOutputLinesPerFlush: 50,
@@ -365,6 +366,7 @@ const RobotConnection = {
     this.board = board;
     this.info = null;
     this.outputRest = "";
+    this.heldTraceback = null;
     board.onOutput((text) => this.handleOutput(text));
     link.onLost = () => this.handleLost(board);
     this.setState("connecting");
@@ -819,6 +821,22 @@ const RobotConnection = {
 
     for (const raw of lines) {
       const line = raw.replace(/\r/g, "");
+      // Hide the KeyboardInterrupt traceback that Stop robot causes: hold a
+      // traceback until its last line shows which exception it was.
+      if (/^Traceback \(most recent call last\):/.test(line)) {
+        this.heldTraceback = [line];
+        continue;
+      }
+      if (this.heldTraceback) {
+        if (/^\s/.test(line)) {
+          this.heldTraceback.push(line);
+          continue;
+        }
+        const held = this.heldTraceback;
+        this.heldTraceback = null;
+        if (/^KeyboardInterrupt\b/.test(line)) continue;
+        for (const heldLine of held) this.queueOutput({ line: `[Robot] ${heldLine}` });
+      }
       if (/^MPY: soft reboot/.test(line)) {
         this.queueOutput({ info: "[Robot] Restarted." });
         continue;

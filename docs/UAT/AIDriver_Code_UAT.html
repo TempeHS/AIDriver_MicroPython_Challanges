@@ -225,7 +225,7 @@
         <td>CT-S04</td>
         <td>Stop robot button during a drive loop <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
         <td><ol><li>Battery off. <strong>Upload &amp; Run</strong> <strong>P4</strong>.</li><li>After 5 s press <strong>Stop robot</strong>.</li><li>Press <strong>Upload</strong> with any program.</li></ol></td>
-        <td>Program stops within a few seconds. Output includes <code>Program ended: motors stopped automatically</code>. The upload afterwards works normally.</td>
+        <td>Program stops within a few seconds. Output includes <code>[Robot] [AIDriver] Program ended: motors stopped automatically</code> (no <code>KeyboardInterrupt</code> traceback is shown). The upload afterwards works normally.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>

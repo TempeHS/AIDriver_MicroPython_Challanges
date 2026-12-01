@@ -20,6 +20,7 @@ if [ -z "$chrome" ]; then
 fi
 
 for html in AIDriver_UAT.html AIDriver_Code_UAT.html; do
+    [ -f "$html" ] || continue
     pdf="${html%.html}.pdf"
     "$chrome" --headless --no-sandbox --disable-gpu --no-pdf-header-footer \
         --print-to-pdf="$PWD/$pdf" "file://$PWD/$html" 2>/dev/null

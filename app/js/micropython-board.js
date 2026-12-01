@@ -252,6 +252,16 @@ except OSError:
       this.output = callback;
     }
 
+    /**
+     * Pass text the program printed to the output callback.
+     * @param {string} text
+     */
+    forwardOutput(text) {
+      // Skip the bare prompts the REPL echoes when nothing was running
+      if (!text || !text.replace(/>>> ?/g, "").trim()) return;
+      if (this.output) this.output(text);
+    }
+
     receive(text) {
       this.received += text.length;
       if (!this.raw) {
@@ -333,10 +343,15 @@ except OSError:
       for (let attempt = 0; attempt < INTERRUPT_ATTEMPTS; attempt++) {
         await this.send(`\r${CTRL_C}${CTRL_C}`);
         await sleep(60);
+        // What the interrupted program printed as it stopped (its traceback
+        // and the firmware's "motors stopped" message) is program output,
+        // not part of the session: pass it on instead of dropping it.
+        this.forwardOutput(this.pending);
         this.pending = "";
         await this.send(CTRL_A);
         try {
-          await this.until(RAW_BANNER, 2000, "entering raw REPL");
+          const text = await this.until(RAW_BANNER, 2000, "entering raw REPL");
+          this.forwardOutput(text.slice(0, -RAW_BANNER.length));
           return;
         } catch (error) {
           if (error.code !== "timeout") throw error;

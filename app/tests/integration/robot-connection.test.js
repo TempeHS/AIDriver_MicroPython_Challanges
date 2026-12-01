@@ -410,6 +410,42 @@ describe("Stop robot", () => {
     expect(RobotConnection.state).toBe("ready");
   });
 
+  test("shows what the program printed as it stopped, but not the KeyboardInterrupt traceback", async () => {
+    await connect();
+    fake.program = {
+      output: ["looping"],
+      loop: true,
+      stopOutput: ["[AIDriver] Program ended: motors stopped automatically"],
+    };
+    click($("btnRobotUploadRun"));
+    await waitFor(() => RobotConnection.state === "running");
+
+    click($("btnRobotStop"));
+    await waitFor(() => debugText().includes("Robot program stopped."));
+    await waitFor(() => debugText().includes("Program ended: motors stopped automatically"));
+
+    expect(debugText()).toContain("[Robot] [AIDriver] Program ended: motors stopped automatically");
+    expect(debugText()).not.toContain("KeyboardInterrupt");
+    expect(debugText()).not.toContain("Traceback");
+    expect(debugText()).not.toContain("raw REPL");
+  });
+
+  test("other errors still show their traceback", async () => {
+    await connect();
+    fake.program = { output: ["looping"], loop: true };
+    click($("btnRobotUploadRun"));
+    await waitFor(() => RobotConnection.state === "running");
+
+    fake.emit(
+      'Traceback (most recent call last):\r\n  File "main.py", line 6, in <module>\r\n' +
+        "NameError: name 'undefined_name' isn't defined\r\n",
+    );
+    await waitFor(() => debugText().includes("NameError"));
+
+    expect(debugText()).toContain("[Robot] Traceback (most recent call last):");
+    expect(debugText()).toContain('[Robot]   File "main.py", line 6, in <module>');
+  });
+
   test("cancels an upload in progress, keeping the old main.py", async () => {
     await connect();
     Editor.setCode("x = 1\n".repeat(4000));

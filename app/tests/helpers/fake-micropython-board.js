@@ -58,8 +58,8 @@ class FakeBoard {
    * @param {boolean} [options.silent] Never answers (not MicroPython).
    * @param {number} [options.ignoreInterrupts=0] Ctrl-C presses ignored.
    * @param {boolean} [options.running] A program is running at start.
-   * @param {{output?: string[], loop?: boolean}} [options.program]
-   *   What main.py does after a soft reset.
+   * @param {{output?: string[], loop?: boolean, stopOutput?: string[]}} [options.program]
+   *   What main.py does after a soft reset, and prints after a Ctrl-C.
    */
   constructor(options = {}) {
     this.fs = new Map();
@@ -103,8 +103,11 @@ class FakeBoard {
           return;
         }
         this.mode = "friendly";
+        // Like the firmware: traceback, then the stop hook's output
+        // (_aidriver_stop.py), then the REPL banner
+        const stopLines = (this.program.stopOutput || []).map((l) => `${l}\r\n`).join("");
         this.emit(
-          `Traceback (most recent call last):\r\n  File "main.py", line 3, in <module>\r\nKeyboardInterrupt: \r\n${BANNER}>>> `,
+          `Traceback (most recent call last):\r\n  File "main.py", line 3, in <module>\r\nKeyboardInterrupt: \r\n${stopLines}${BANNER}>>> `,
         );
       }
       return;

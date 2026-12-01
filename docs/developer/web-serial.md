@@ -22,6 +22,7 @@ The toolbar sits in the **code editor card's header**, next to Copy and Reset Co
 - **Narrow screens:** below 1600px wide the buttons show icons only (`.robot-label` is hidden) and the tooltips name them. On phone widths the header wraps.
 - **Unsupported browsers** (Firefox, Safari, anything without `navigator.serial`): the toolbar is hidden and "Upload needs Chrome or Edge" is shown instead.
 - **Robot output:** while a program runs, its `print()` output appears in the existing debug panel as `[Robot]` lines (at most 50 lines per 100 ms). A `>>>` prompt means the program finished ("Program finished.").
+- **Output as a program stops:** when a session interrupts a running program (Stop robot, or Upload/Logs while it runs), whatever the program prints as it stops is still shown. This includes the firmware's `[AIDriver] Program ended: motors stopped automatically`. `Board.enterRawRepl()` forwards it with `forwardOutput()` instead of discarding it, skipping bare `>>>` prompts. `RobotConnection.handleOutput()` hides the `KeyboardInterrupt` traceback that Stop always causes; other tracebacks are shown in full.
 - **No braking or safety prompts:** the motors run from a separate battery pack that is switched off while the robot is plugged into a computer. Stopping only needs a Ctrl-C, and Upload & Run doesn't need a warning.
 
 Upload and Logs ask before stopping a program that is running ("Uploading stops the program running on the robot. Continue?").

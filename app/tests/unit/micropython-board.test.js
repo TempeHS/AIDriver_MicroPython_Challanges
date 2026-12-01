@@ -55,7 +55,17 @@ describe("sessions", () => {
     });
     expect(fake.execLog).toEqual(["identify"]);
     expect(fake.mode).toBe("friendly");
-    // The raw REPL exchange and banner are not shown as program output
+    // What the interrupted program printed as it stopped is passed on as
+    // program output, but the raw REPL exchange is not
+    expect(output.join("")).toContain("KeyboardInterrupt");
+    expect(output.join("")).not.toContain("raw REPL");
+  });
+
+  test("a session with no program running forwards no output", async () => {
+    await connect();
+
+    await board.session(MicroPythonBoard.identify);
+
     expect(output.join("")).toBe("");
   });
 
