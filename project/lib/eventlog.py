@@ -153,22 +153,31 @@ def _elapsed_s():
 
 
 def _flush_repeat():
-    """Write a summary of events that were not written, if any."""
+    """Write a summary of events that were not written, if any.
+
+    A pair repeat that stopped half way (an odd count) is summarised in
+    whole pairs and its last, unpaired event is written as a normal line,
+    so the summary never has to describe half a pair.
+    """
     global _repeat_count, _repeat_flush_ticks, _repeat_note
     if _repeat_count:
-        if _repeat_period == 1:
-            what = "repeated {} more time{}".format(
-                _repeat_count, "" if _repeat_count == 1 else "s"
-            )
-        elif _repeat_count % 2 == 0:
-            what = "last 2 events repeated {} more time{}".format(
-                _repeat_count // 2, "" if _repeat_count == 2 else "s"
-            )
-        else:
-            what = "last 2 events repeated ({} more events)".format(_repeat_count)
-        if _repeat_note:
-            what += " – latest " + _repeat_note
-        _write("t+{:.2f}s : ... {}\n".format(_repeat_last_s, what))
+        count = _repeat_count
+        extra = None
+        if _repeat_period == 2 and count % 2:
+            count -= 1
+            extra = _recent[-1]  # the last event counted, not yet written
+        if count:
+            if _repeat_period == 1:
+                what = "repeated {} more time{}".format(count, "" if count == 1 else "s")
+            else:
+                what = "last 2 events repeated {} more time{}".format(
+                    count // 2, "" if count == 2 else "s"
+                )
+            if _repeat_note:
+                what += " – latest " + _repeat_note
+            _write("t+{:.2f}s : ... {}\n".format(_repeat_last_s, what))
+        if extra is not None:
+            _write("t+{:.2f}s : {}\n".format(_repeat_last_s, extra))
     _repeat_count = 0
     _repeat_note = None
     _repeat_flush_ticks = time.ticks_ms()

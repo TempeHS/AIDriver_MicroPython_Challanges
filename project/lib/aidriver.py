@@ -38,6 +38,11 @@ _RAW_PWM_NOTE = "above 255 is a raw PWM value (0-65535), so that wheel will bare
 
 def _describe_drive(direction, right_speed, left_speed):
     """Build an event-log sentence for forward/backward movement commands."""
+    if right_speed < 0 or left_speed < 0:
+        return (
+            f"{direction} requested with R={right_speed}, L={left_speed} – "
+            "negative speeds are not allowed (ValueError)"
+        )
     if right_speed > 255 or left_speed > 255:
         return (
             f"{direction} requested with R={right_speed}, L={left_speed} – "
@@ -64,6 +69,11 @@ def _describe_drive(direction, right_speed, left_speed):
 
 def _describe_rotation(direction, turn_speed):
     """Build an event-log sentence for rotate commands."""
+    if turn_speed < 0:
+        return (
+            f"Rotate {direction} requested with speed {turn_speed} – "
+            "negative speeds are not allowed (ValueError)"
+        )
     if turn_speed > 255:
         return (
             f"Rotate {direction} requested with speed {turn_speed} – "
@@ -690,20 +700,24 @@ class AIDriver:
         # Initialize ultrasonic sensor
         self.ultrasonic = UltrasonicSensor(trig_pin, echo_pin)
 
-        # Silent hardware sanity ping (only visible if DEBUG_AIDRIVER is True)
-        try:
-            d = self.ultrasonic.read_distance_mm()
-            if d == -1:
+        # Hardware sanity ping, only in debug mode. It used to run always and
+        # its sensor warning (printed without a newline) was glued onto the
+        # student's next print.
+        if DEBUG_AIDRIVER:
+            try:
+                d = self.ultrasonic.read_distance_mm()
+                _ultrasonic_warn_clear()  # end any warning line
+                if d == -1:
+                    _d(
+                        "Ultrasonic preflight: reading -1. Check wiring, aim at object 2–200cm.",
+                    )
+            except Exception as exc:
                 _d(
-                    "Ultrasonic preflight: reading -1. Check wiring, aim at object 2–200cm.",
+                    "Ultrasonic preflight error:",
+                    type(exc).__name__,
+                    str(exc),
+                    "– check TRIG/ECHO pins and sensor power.",
                 )
-        except Exception as exc:
-            _d(
-                "Ultrasonic preflight error:",
-                type(exc).__name__,
-                str(exc),
-                "– check TRIG/ECHO pins and sensor power.",
-            )
 
         _d("AIDriver initialized - debug logging active")
 

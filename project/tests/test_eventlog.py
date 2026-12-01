@@ -100,7 +100,7 @@ def test_repeat_never_refers_to_lines_not_in_the_file(ev):
         "... last 2 events repeated 1 more time",
         "C",
         "B",  # written: the file did not yet end with "B, C"
-        "... last 2 events repeated (1 more events)",  # the extra C
+        "C",  # half a pair: written as a normal line, not "1 more events"
         "D",
     ]
 
@@ -219,3 +219,10 @@ def test_periodic_summary_counts_whole_pairs(ev):
 
     summaries = [e for e in events(ev.read()) if e.startswith("...")]
     assert summaries and all("more events" not in e for e in summaries)
+
+
+def test_half_finished_pair_is_written_not_summarised(ev):
+    for msg in ["Rotate", "Warning", "Rotate", "Drive"]:
+        ev.log_event(msg)
+
+    assert events(ev.read())[1:] == ["Rotate", "Warning", "Rotate", "Drive"]

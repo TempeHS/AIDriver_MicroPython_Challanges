@@ -268,3 +268,19 @@ def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
 
     assert fresh.robot.read_distance() == -1
     assert "Sensor error – check wiring" in capsys.readouterr().out
+
+
+def test_negative_speed_log_does_not_describe_a_drive(fresh):
+    with pytest.raises(ValueError):
+        fresh.robot.drive_forward(-50, 200)
+
+    assert fresh.log[-1].endswith("negative speeds are not allowed (ValueError)")
+
+
+def test_creating_a_robot_prints_nothing_without_debug(fresh, capsys):
+    fresh.m.time_pulse_us = lambda pin, level, timeout: -1  # nothing in range
+    capsys.readouterr()
+
+    fresh.m.AIDriver()
+
+    assert capsys.readouterr().out == ""
