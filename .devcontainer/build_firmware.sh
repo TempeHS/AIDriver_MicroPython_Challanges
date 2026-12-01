@@ -71,6 +71,9 @@ main() {
     
     # Step 2.5: Create _boot.py with embedded main.py
     create_boot_with_main
+
+    # Step 2.6: Stop the motors whenever main.py ends
+    patch_main_c
     
     # Step 3: Build firmware
     build_firmware
@@ -93,9 +96,9 @@ update_micropython() {
     if check_internet; then
         log_info "📡 Fetching latest MicroPython code..."
         
-        # Discard the patched _boot.py from a previous build so it cannot
-        # block the pull; it is regenerated after the update.
-        git checkout -- "$BOOT_PY_REL"
+        # Discard the patched _boot.py and main.c from a previous build so
+        # they cannot block the pull; both are regenerated after the update.
+        git checkout -- "$BOOT_PY_REL" "$MAIN_C_REL"
         
         # Store current state for potential rollback
         local current_commit=$(git rev-parse HEAD)

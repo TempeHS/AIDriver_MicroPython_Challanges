@@ -51,15 +51,17 @@ cd /workspaces/AIDriver_MicroPython_Challanges/.devcontainer
 ./build_firmware.sh
 ```
 
-**�️ Recovery Mode:** If `main.py` becomes corrupted, connect **GPIO pin 4 to ground** during boot to restore the original code.
+**�️ Recovery Mode:** If `main.py` becomes corrupted, connect **GPIO pin 4 to ground** during boot to restore the original code. This deletes every other file on the robot.
 
 **📖 Complete Documentation:** [Build_Custom_MicroPython_Firmware.md](Build_Custom_MicroPython_Firmware.md) - Comprehensive build guide with recovery features
 
 ### Debugging & Event Logging
 
 - Turn on richer console output by setting `aidriver.DEBUG_AIDRIVER = True` in your `main.py`. The library prints sensor sanity checks, motor actions, and student-friendly error hints without changing behaviour.
-- Every boot creates a run-once `event_log.txt` next to `main.py`. It records high-level actions (drive/rotate/brake) with human-readable speed bands and notes when speeds are too low to move or will arc left/right. Clear or delete the file to capture the next run.
-- In recovery mode (GPIO4 held low during boot), both `main.py` and `event_log.txt` are restored to their defaults so students start from a clean slate.
+- Every run writes `event_log.txt` next to `main.py`, and the previous run is kept in `event_log_prev.txt`. It records high-level actions (drive/rotate/brake/hold) with human-readable speed bands and notes when speeds are too low to move or will arc left/right.
+- To protect the robot's flash storage, repeated actions (for example `drive_forward` + `hold_state(0.1)` inside `while True`) are written once and then summarised as `... last 2 events repeated 42 more times – latest distance reading: 693 mm`. Distance readings are logged at most once a second (or when they change by 100 mm or more), and each log file stops at 32 KB with a `LOG FULL` line.
+- When `main.py` ends for any reason (finished, crashed or stopped), the firmware brakes the motors so the robot never drives off on its own.
+- In recovery mode (GPIO4 held low during boot), every file and folder on the robot is deleted except `main.py` and the two event logs; `main.py` is restored and both logs are cleared, so students start from a clean slate. The built-in (frozen) libraries are not affected.
 
 ### Challenges
 

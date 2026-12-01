@@ -83,7 +83,7 @@ You need **Chrome** or **Edge** on a computer or Chromebook (Firefox and Safari 
 ![Animated simulator connection and upload instructions](images/simulator_connect_upload.gif "Animated simulator connection and upload instructions")
 
 > [!Note]
-> If the status says **Firmware update needed**, or the robot won't connect, give your robot to your teacher to install the AIDriver firmware. For other messages see [Common Errors - Problems uploading from the simulator](Common_Errors.md#9-problems-uploading-from-the-simulator).
+> If the status says **Firmware update needed**, or the robot won't connect, give your robot to your teacher to install the AIDriver firmware. For other messages see [Common Errors - Problems uploading from the simulator](Common_Errors.md#10-problems-uploading-from-the-simulator).
 
 ### What the robot should do
 

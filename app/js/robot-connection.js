@@ -29,8 +29,9 @@ const RobotConnection = {
   MAIN_PATH: "/main.py",
   LOG_PATHS: { current: "/event_log.txt", previous: "/event_log_prev.txt" },
   RECOVERY_MESSAGE:
-    "The robot's program won't stop (it may be ignoring Ctrl-C). Unplug the robot, connect GP4 to GND, " +
-    "plug it back in to restore the default main.py, remove the wire, then upload again. " +
+    "The robot's program won't stop (it may be ignoring Ctrl-C). Copy your code somewhere safe, unplug the robot, " +
+    "connect GP4 to GND and plug it back in. This deletes all files on the robot and restores the default main.py. " +
+    "Remove the wire, then upload again. " +
     "See 'Recovery Mode' in Build_Custom_MicroPython_Firmware.md.",
   FIRMWARE_MESSAGE:
     "Connected, but the robot didn't answer like MicroPython, so it may not have the AIDriver firmware. " +
@@ -38,7 +39,7 @@ const RobotConnection = {
     "GP4 recovery mode may fix this: see 'Recovery Mode' in Build_Custom_MicroPython_Firmware.md.)",
   // The AIDriver firmware published under Downloads: aidriver.__version__ in
   // project/lib/aidriver.py. Robots with no or older firmware are sent to their teacher.
-  FIRMWARE_VERSION: "2026.11.26",
+  FIRMWARE_VERSION: "2026.12.01",
   TEACHER_FIRMWARE_HINT:
     "Teachers: hold the robot's BOOTSEL button while plugging it in, then copy Downloads → AIDriver Custom " +
     "Firmware (AI_Driver_RP2040.uf2) onto the drive that appears. See 'Flashing the Firmware' in " +

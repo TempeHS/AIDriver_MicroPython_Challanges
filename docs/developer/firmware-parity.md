@@ -18,14 +18,19 @@ Learner scripts written for the physical RP2040 firmware must behave the same wa
 | `is_moving()` / `get_motor_speeds()`         | Reflect internal motor state                          | Reads cached state updated by previous commands                              |
 | `service()`                                  | Handles background maintenance (LED heartbeat)        | No-op, kept for API parity                                                   |
 
-The module also provides `hold_state(seconds)` so existing firmware exercises can wait while the simulator advances the command queue. The helper scales delays by the UI-selected speed multiplier and delegates to JavaScript for movement playback.
+The module also provides `hold_state(seconds)` so existing firmware exercises can wait while the simulator advances the command queue. The helper scales delays by the UI-selected speed multiplier and delegates to JavaScript for movement playback. On both sides a negative time waits 0 s and anything over 30 s warns once that `hold_state` uses seconds, not milliseconds.
+
+### When the program stops
+
+The simulator stops the robot when the code finishes, crashes or is stopped. The firmware does the same: the build patches MicroPython's `ports/rp2/main.c` to run the frozen `_aidriver_stop.py` after `main.py` ends for any reason, which calls `aidriver._program_ended()` to brake every `AIDriver` created and prints `[AIDriver] Program ended: motors stopped automatically` if the robot was moving. Without it the motor PWM keeps running after a crash and the robot drives off.
 
 ### Speed values
 
 Speeds are handled the same way as `L298N.set_speed` on the robot:
 
 - 0-255 is the normal range. Speeds of 80 or less produce a one-off warning that the real robot may not move.
-- Values above 255 are raw 16-bit PWM on the robot (so `300` is almost stopped). The simulator scales them the same way and warns.
+- Values above 255 are raw 16-bit PWM on the robot (so `300` is almost stopped). The simulator scales them the same way.
+- Both warnings are printed once per run with the same text on the robot (`aidriver._warn_once`) and in the simulator (`AIDriverStub.warnSpeed`).
 - Negative speeds raise `ValueError` in both.
 - `get_motor_speeds()` returns the speeds that were requested, or `(0, 0)` while the robot is stopped.
 
@@ -44,6 +49,7 @@ Note: this factory is not currently registered with Skulpt, and `Validator` only
 - **Real-time guarantees:** JavaScript timers are best-effort; long-running tabs may throttle `hold_state` sleeps compared to deterministic firmware delays.
 - **Sensor latency:** The simulator returns instantaneous ultrasonic values. Physical hardware introduces sensor settling time, so guide learners to debounce readings when deploying.
 - **Unsupported peripherals:** Only modules used by the curriculum are stubbed. Adding I²C, SPI, or NeoPixel support requires extending both the JavaScript module and the browser engine.
+- **Event log:** only the robot writes `event_log.txt` to flash. Code that logs many actions per second (e.g. `drive_forward` + `hold_state(0.1)` in `while True`) is harmless in the simulator; on the robot `eventlog.py` collapses repeats and caps each file at 32 KB so the flash cannot fill up. Firmware before 2026.12.01 did neither.
 - **Step mode timing:** Each stepped line advances the robot by `stepLineTime` (default 0.02 s) rather than its real execution time.
 
 ## Extending Parity

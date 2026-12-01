@@ -103,7 +103,7 @@
         <tr><th>Date</th><td>26 November 2026</td></tr>
         <tr><th>Repository</th><td>TempeHS/AIDriver_MicroPython_Challanges</td></tr>
         <tr><th>Software build under test</th><td>Commit <code>13603ea</code> (branch <code>main</code>)</td></tr>
-        <tr><th>Firmware under test</th><td><code>AI_Driver_RP2040.uf2</code>, AIDriver version <code>2026.11.26</code>, MicroPython v1.30.0-preview</td></tr>
+        <tr><th>Firmware under test</th><td><code>AI_Driver_RP2040.uf2</code>, AIDriver version <code>2026.12.01</code>, MicroPython v1.30.0-preview</td></tr>
         <tr><th>Simulator URL</th><td>https://tempehs.github.io/AIDriver_MicroPython_Challanges/</td></tr>
         <tr><th>Acceptance owner</th><td>&nbsp;</td></tr>
         <tr><th>Testers</th><td>&nbsp;</td></tr>
@@ -222,9 +222,9 @@
       </tr>
       <tr>
         <td>UT-F04</td>
-        <td>GP4 recovery restores <code>main.py</code> <span class="crit">Critical</span></td>
-        <td><ol><li>In MicroPython Lab, change <code>main.py</code> to something broken (e.g. <code>x = </code>), and save a file called <code>aidriver.py</code> and a <code>boot.py</code> in the root folder.</li><li>Unplug. Connect GP4 to GND with the jumper wire. Plug in.</li><li>Remove the wire and restart.</li></ol></td>
-        <td>The console shows “RECOVERY MODE…”. Afterwards <code>main.py</code> is the default hardware test again, the event logs are cleared, and <code>aidriver.py</code> and <code>boot.py</code> are renamed to <code>aidriver.py.bak</code> and <code>boot.py.bak</code> (not deleted). The robot runs the hardware test.</td>
+        <td>GP4 recovery wipes the filesystem and restores <code>main.py</code> <span class="crit">Critical</span></td>
+        <td><ol><li>In MicroPython Lab, change <code>main.py</code> to something broken (e.g. <code>x = </code>), and save a file called <code>aidriver.py</code>, a <code>boot.py</code> and a <code>lib/test.py</code> (in a new <code>lib</code> folder).</li><li>Unplug. Connect GP4 to GND with the jumper wire. Plug in.</li><li>Remove the wire and restart.</li></ol></td>
+        <td>The console shows “RECOVERY MODE…”. Afterwards <code>main.py</code> is the default hardware test again, the event logs are cleared, and every other file and folder (<code>aidriver.py</code>, <code>boot.py</code>, <code>lib</code>) has been deleted: only <code>main.py</code> and the event logs are left. The robot runs the hardware test.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
@@ -232,6 +232,27 @@
         <td>Normal start doesn’t trigger recovery</td>
         <td><ol><li>With GP4 <em>not</em> connected, edit <code>main.py</code> in MicroPython Lab and restart.</li></ol></td>
         <td>The edited <code>main.py</code> is kept and runs.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>UT-F06</td>
+        <td>Motors stop when the program crashes <span class="crit">Critical</span></td>
+        <td><ol><li>Upload: <code>from aidriver import AIDriver, hold_state</code>, <code>r = AIDriver()</code>, <code>r.drive_forward(200, 200)</code>, <code>hold_state(2)</code>, <code>x = undefined_name</code>.</li><li>Unplug, put the robot on the floor (or wheels off the ground) and switch the battery on.</li></ol></td>
+        <td>The robot drives for 2 seconds, then stops by itself. Connected over USB, the output shows the <code>NameError</code> followed by “Program ended: motors stopped automatically”.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>UT-F07</td>
+        <td>Robot warns about common mistakes</td>
+        <td><ol><li>Upload and run a program that calls <code>drive_forward(300, 300)</code>, <code>rotate_left(50)</code> and <code>hold_state(1000)</code> (press <strong>Stop robot</strong> after the warning).</li></ol></td>
+        <td>Each warning appears once: speed above 255 “will barely move”, speed 50 “in the stopped range”, and “hold_state uses seconds, not milliseconds”. The simulator shows the same warnings for the same code.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>UT-F08</td>
+        <td>Sensor pointed at open space</td>
+        <td><ol><li>Run a loop that reads the distance every 0.1 s with the sensor pointed at open space (nothing within 2 m), then at a wall.</li></ol></td>
+        <td>Readings are −1 with “No echo – nothing in range?” (not “Echo pin stuck HIGH – check wiring”). Pointing at a wall gives normal readings. The event log shows a distance reading about once a second, not every reading.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
     </table>
@@ -283,7 +304,7 @@
         <td>UT-C01</td>
         <td>First connection <span class="crit">Critical</span></td>
         <td><ol><li>Plug in Robot A (battery off). Use a browser profile that has never connected it.</li><li>Press <strong>Connect robot</strong> and choose the Pico in the list.</li></ol></td>
-        <td>The picker lists the Pico. Status turns green “Pico connected”. The debug panel shows “Connected to robot: Raspberry Pi Pico · MicroPython … · AIDriver 2026.11.26”. All buttons become active and the button changes to <strong>Disconnect</strong>.</td>
+        <td>The picker lists the Pico. Status turns green “Pico connected”. The debug panel shows “Connected to robot: Raspberry Pi Pico · MicroPython … · AIDriver 2026.12.01”. All buttons become active and the button changes to <strong>Disconnect</strong>.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
@@ -344,7 +365,7 @@
         <td>UT-V02</td>
         <td>Older AIDriver firmware <span class="crit">Critical</span></td>
         <td><ol><li>Connect Robot B (older firmware).</li></ol></td>
-        <td>Amber status “Firmware update needed”. Debug panel: “This robot’s AIDriver firmware is out of date (it has an older version; the simulator needs version 2026.11.26). Give your robot to your teacher to update it.”, followed by flashing steps for teachers. Upload still works, and the message is repeated after uploading.</td>
+        <td>Amber status “Firmware update needed”. Debug panel: “This robot’s AIDriver firmware is out of date (it has an older version; the simulator needs version 2026.12.01). Give your robot to your teacher to update it.”, followed by flashing steps for teachers. Upload still works, and the message is repeated after uploading.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
@@ -358,7 +379,7 @@
         <td>UT-V04</td>
         <td>Library copy on the robot</td>
         <td><ol><li>Using MicroPython Lab, save an <code>aidriver.py</code> in Robot A’s root folder.</li><li>Connect in the simulator.</li></ol></td>
-        <td>The version shown is the built-in firmware’s (2026.11.26, no firmware warning), plus a warning that the robot has its own copy of <code>aidriver.py</code>. Delete the copy afterwards.</td>
+        <td>The version shown is the built-in firmware’s (2026.12.01, no firmware warning), plus a warning that the robot has its own copy of <code>aidriver.py</code>. Delete the copy afterwards.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
@@ -372,7 +393,7 @@
         <td>UT-V06</td>
         <td>Firmware update clears the warning</td>
         <td><ol><li>Flash Robot B with the new firmware (UT-F01) and connect again.</li></ol></td>
-        <td>Green “Pico connected” with AIDriver 2026.11.26.</td>
+        <td>Green “Pico connected” with AIDriver 2026.12.01.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
     </table>
@@ -586,7 +607,7 @@
       </tr>
       <tr>
         <td>UT-D02</td>
-        <td>Common Errors section 9</td>
+        <td>Common Errors section 10</td>
         <td><ol><li>For each error seen during testing, look it up in <em>Common Errors → Problems uploading from the simulator</em>.</li></ol></td>
         <td>Every message seen is listed, and the advice fixes it.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>

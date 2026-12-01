@@ -19,6 +19,8 @@ const AIDriverStub = {
 
   // Speeds at or below this are reported by the real library as too low to move
   STOPPED_SPEED_MAX: 80,
+  // hold_state() longer than this is probably milliseconds by mistake
+  HOLD_WARN_SECONDS: 30,
 
   /**
    * Does the program turn on AIDriver debug messages? Only a real assignment
@@ -361,6 +363,19 @@ const AIDriverStub = {
         const secs = Sk.ffi.remapToJs(seconds);
 
         console.log("[AIDriverStub] hold_state JS called with seconds:", secs);
+
+        // Same once-per-run warnings as hold_state() on the robot
+        if (typeof secs === "number") {
+          if (secs < 0) {
+            AIDriverStub.warnSpeed(
+              `hold_state(${secs}) - time can't be negative, so the robot doesn't wait`
+            );
+          } else if (secs > AIDriverStub.HOLD_WARN_SECONDS) {
+            AIDriverStub.warnSpeed(
+              `hold_state(${secs}) waits ${secs} seconds - hold_state uses seconds, not milliseconds`
+            );
+          }
+        }
 
         AIDriverStub.queueCommand({
           type: "hold_state",

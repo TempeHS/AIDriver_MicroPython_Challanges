@@ -74,3 +74,197 @@ def test_get_motor_speeds_returns_requested_speeds(monkeypatch):
 
     robot.brake()
     assert robot.get_motor_speeds() == (0, 0)
+
+
+# --- Fresh module per test, fake clock and sensor -------------------------
+
+import types
+from pathlib import Path
+
+
+@pytest.fixture
+def fresh(monkeypatch):
+    """Reload aidriver with a fake clock, a recording event log and a sensor
+    whose echo pulse length is controlled by the test."""
+    sys.modules.pop("aidriver", None)
+    module = importlib.import_module("aidriver")
+    clock = {"ms": 0}
+    log = []
+    module.ticks_ms = lambda: clock["ms"]
+    module.ticks_diff = lambda a, b: a - b
+    module.sleep_us = lambda us: clock.__setitem__("ms", clock["ms"] + us / 1000)
+    module.sleep_ms = lambda ms: clock.__setitem__("ms", clock["ms"] + ms)
+    slept = []
+    module._sleep = slept.append
+    module.eventlog = types.SimpleNamespace(log_event=log.append, flush=lambda: None)
+    sensor = {"mm": 500}
+    module.time_pulse_us = lambda pin, level, timeout: int(sensor["mm"] * 5.82)
+    robot = module.AIDriver()
+    robot.ultrasonic.echo_pin.value(0)
+    robot.read_distance()  # a normal reading, as on a working robot
+    log.clear()
+    yield types.SimpleNamespace(
+        m=module, robot=robot, log=log, clock=clock, sensor=sensor, slept=slept
+    )
+    sys.modules.pop("aidriver", None)
+
+
+def test_program_ended_brakes_a_moving_robot(fresh, capsys):
+    fresh.robot.drive_forward(200, 200)
+
+    fresh.m._program_ended()
+
+    assert not fresh.robot.is_moving()
+    assert fresh.robot.motor_left._pin_brake.value() == 1
+    assert "motors stopped automatically" in capsys.readouterr().out
+    assert "Program ended; motors stopped automatically" in fresh.log
+
+
+def test_program_ended_is_quiet_when_robot_already_stopped(fresh, capsys):
+    fresh.robot.drive_forward(200, 200)
+    fresh.robot.brake()
+    capsys.readouterr()
+
+    fresh.m._program_ended()
+
+    assert "stopped automatically" not in capsys.readouterr().out
+
+
+def test_stop_hook_calls_aidriver_and_flushes_log(monkeypatch):
+    calls = []
+    monkeypatch.setitem(
+        sys.modules, "aidriver", types.SimpleNamespace(_program_ended=lambda: calls.append("stop"))
+    )
+    monkeypatch.setitem(
+        sys.modules, "eventlog", types.SimpleNamespace(flush=lambda: calls.append("flush"))
+    )
+    hook = Path(__file__).resolve().parents[1] / "lib" / "_aidriver_stop.py"
+    namespace = {}
+
+    exec(compile(hook.read_text(), "_aidriver_stop.py", "exec"), namespace)
+
+    assert calls == ["stop", "flush"]
+    assert "sys" not in namespace and "_m" not in namespace
+
+
+def test_stop_hook_does_nothing_when_robot_never_used(monkeypatch):
+    monkeypatch.delitem(sys.modules, "aidriver", raising=False)
+    monkeypatch.delitem(sys.modules, "eventlog", raising=False)
+    hook = Path(__file__).resolve().parents[1] / "lib" / "_aidriver_stop.py"
+
+    exec(compile(hook.read_text(), "_aidriver_stop.py", "exec"), {})
+
+
+def test_distance_readings_are_logged_at_most_once_a_second(fresh):
+    for i in range(30):  # 3 s of readings every 100 ms, 10 mm apart
+        fresh.sensor["mm"] = 1000 - i * 10
+        assert fresh.robot.read_distance() > 0
+        fresh.clock["ms"] += 100
+
+    readings = [m for m in fresh.log if m.startswith("distance reading")]
+    assert 3 <= len(readings) <= 4
+
+
+def test_big_distance_change_is_logged_straight_away(fresh):
+    fresh.clock["ms"] += 100
+    fresh.robot.read_distance()  # 500 mm again: too soon to log
+    fresh.clock["ms"] += 100
+    fresh.sensor["mm"] = 300
+    fresh.robot.read_distance()  # 200 mm change: logged at once
+
+    readings = [m for m in fresh.log if m.startswith("distance reading")]
+    assert readings == ["distance reading: 300 mm"]
+
+
+def test_speed_above_255_warns_once_and_log_says_barely_moves(fresh, capsys):
+    fresh.robot.drive_forward(300, 300)
+    fresh.robot.drive_forward(300, 300)
+
+    out = capsys.readouterr().out
+    assert out.count("Speed 300 is above 255") == 1
+    assert not any("very fast" in m for m in fresh.log)
+    assert any("barely move" in m for m in fresh.log)
+
+
+def test_low_speed_warns_once(fresh, capsys):
+    fresh.robot.rotate_left(29)
+    fresh.robot.rotate_left(29)
+
+    assert capsys.readouterr().out.count("Speed 29 is in the stopped range") == 1
+
+
+def test_zero_speed_does_not_warn(fresh, capsys):
+    fresh.robot.drive_forward(0, 0)
+
+    assert "Speed 0" not in capsys.readouterr().out
+
+
+def test_echo_still_high_from_last_reading_is_waited_for(fresh, capsys):
+    pin = fresh.robot.ultrasonic.echo_pin
+    pin.value(1)
+    real_value = pin.value
+
+    def value(val=None):  # the echo pulse ends 40 ms after we start waiting
+        if val is None and fresh.clock["ms"] >= 40:
+            pin._value = 0
+        return real_value(val)
+
+    pin.value = value
+
+    assert fresh.robot.read_distance() == 500
+    assert "stuck" not in capsys.readouterr().out
+
+
+def test_echo_blamed_on_wiring_only_after_several_reads(fresh, capsys):
+    fresh.robot.ultrasonic.echo_pin.value(1)
+
+    for _ in range(4):
+        assert fresh.robot.read_distance() == -1
+    assert "stuck HIGH" not in capsys.readouterr().out
+
+    assert fresh.robot.read_distance() == -1
+    assert "stuck HIGH" in capsys.readouterr().out
+
+
+def test_hold_state_negative_does_not_wait_and_warns(fresh, capsys):
+    fresh.m.hold_state(-2)
+
+    assert fresh.slept == [0]
+    assert "can't be negative" in capsys.readouterr().out
+
+
+def test_hold_state_milliseconds_mistake_warns_once(fresh, capsys):
+    fresh.m.hold_state(1000)
+    fresh.m.hold_state(1000)
+
+    assert fresh.slept == [1000.0, 1000.0]
+    assert capsys.readouterr().out.count("not milliseconds") == 1
+
+
+def test_hold_state_normal_values_do_not_warn(fresh, capsys):
+    fresh.m.hold_state(0.1)
+    fresh.m.hold_state(30)
+
+    assert "[AIDriver] hold_state" not in capsys.readouterr().out
+
+
+def test_heartbeat_never_asks_for_less_than_8_hz(fresh):
+    fresh.m.heartbeat(1000)
+
+    assert fresh.m._STATUS_LED_PWM.frequency == 8
+
+
+def test_long_echo_means_nothing_in_range_not_wiring(fresh, capsys):
+    fresh.m.time_pulse_us = lambda pin, level, timeout: -1  # echo longer than timeout
+
+    assert fresh.robot.read_distance() == -1
+    out = capsys.readouterr().out
+    assert "No echo – nothing in range?" in out
+    assert "wiring" not in out
+
+
+def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
+    fresh.m.time_pulse_us = lambda pin, level, timeout: -2  # echo never went high
+
+    assert fresh.robot.read_distance() == -1
+    assert "Sensor error – check wiring" in capsys.readouterr().out

@@ -21,6 +21,7 @@ export MICROPYTHON_DIR="$PROJECT_BASE/micropython"
 export MODULES_DIR="$MICROPYTHON_DIR/ports/rp2/modules"
 export BUILD_DIR="$MICROPYTHON_DIR/ports/rp2"
 export BOOT_PY_REL="ports/rp2/modules/_boot.py"
+export MAIN_C_REL="ports/rp2/main.c"
 export FIRMWARE_DEST="$PROJECT_BASE/_Firmware/AI_Driver_RP2040.uf2"
 
 # Custom module files to copy to frozen modules (centralized list)
@@ -282,6 +283,29 @@ create_boot_with_main() {
         log_error "❌ Failed to create _boot.py"
         return 1
     fi
+}
+
+# Patch MicroPython's rp2 main.c so the frozen _aidriver_stop.py runs every
+# time main.py ends (finished, crashed or Ctrl-C). Without it the motor PWM
+# keeps running after the student's program stops and the robot drives off.
+# Always starts from the stock main.c of the checked-out commit.
+patch_main_c() {
+    local main_c="$MICROPYTHON_DIR/$MAIN_C_REL"
+    local hook='pyexec_frozen_module("_aidriver_stop.py", false); // AIDriver: brake motors when main.py ends'
+
+    if ! git -C "$MICROPYTHON_DIR" show "HEAD:$MAIN_C_REL" > "$main_c"; then
+        log_error "❌ Could not read stock main.c from MicroPython git"
+        return 1
+    fi
+
+    sed -i "s|^\([[:space:]]*\)ret = pyexec_file_if_exists(\"main.py\");|&\n\1$hook|" "$main_c"
+
+    if [ "$(grep -c '_aidriver_stop.py' "$main_c")" != "1" ]; then
+        log_error "❌ Could not patch $MAIN_C_REL: the line that runs main.py has changed in this MicroPython version"
+        log_info "💡 Update patch_main_c in common_functions.sh"
+        return 1
+    fi
+    log_success "✅ Patched main.c to stop the motors when main.py ends"
 }
 
 # Trap function for cleanup on script exit

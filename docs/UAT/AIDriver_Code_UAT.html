@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AIDriver Code UAT</title>
+    <!-- Source for AIDriver_Code_UAT.pdf. Rebuild the PDF with ./build_pdf.sh after editing. -->
+    <style>
+      @page {
+        size: A4 landscape;
+        margin: 14mm 12mm 16mm 12mm;
+        @bottom-left {
+          content: "AIDriver Code UAT · v1.0 · 1 Dec 2026";
+          font: 8pt "Segoe UI", Arial, sans-serif;
+          color: #666;
+        }
+        @bottom-right {
+          content: "Page " counter(page) " of " counter(pages);
+          font: 8pt "Segoe UI", Arial, sans-serif;
+          color: #666;
+        }
+      }
+      @page :first {
+        @bottom-left { content: none; }
+        @bottom-right { content: none; }
+      }
+      * { box-sizing: border-box; }
+      body {
+        font: 9.5pt/1.4 "Segoe UI", Arial, sans-serif;
+        color: #1d2430;
+        margin: 0;
+      }
+      h1, h2, h3 { color: #0b4f8a; margin: 0 0 6pt; }
+      h1 { font-size: 26pt; }
+      h2 {
+        font-size: 15pt;
+        border-bottom: 2px solid #0b4f8a;
+        padding-bottom: 3pt;
+        margin-top: 14pt;
+        break-after: avoid;
+      }
+      h3 { font-size: 11.5pt; margin-top: 12pt; break-after: avoid; }
+      p, ul, ol { margin: 0 0 6pt; }
+      ul, ol { padding-left: 16pt; }
+      code, pre { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; }
+      code { background: #eef2f6; padding: 0 2pt; border-radius: 2pt; }
+      pre {
+        background: #f4f6f8;
+        border: 1px solid #d5dbe1;
+        border-radius: 3pt;
+        padding: 6pt 8pt;
+        margin: 0 0 8pt;
+        white-space: pre-wrap;
+        break-inside: avoid;
+      }
+      table { width: 100%; border-collapse: collapse; margin: 0 0 8pt; }
+      th, td {
+        border: 1px solid #b9c2cc;
+        padding: 3pt 5pt;
+        vertical-align: top;
+        text-align: left;
+      }
+      th { background: #0b4f8a; color: #fff; font-weight: 600; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; }
+      .kv th { background: #e7eef5; color: #1d2430; width: 22%; }
+      .tc td:nth-child(1) { width: 5%; font-weight: 600; white-space: nowrap; }
+      .tc td:nth-child(2) { width: 15%; }
+      .tc td:nth-child(3) { width: 31%; }
+      .tc td:nth-child(4) { width: 29%; }
+      .tc td:nth-child(5) { width: 7%; white-space: nowrap; font-size: 8.5pt; }
+      .tc td:nth-child(6) { width: 13%; }
+      .tc ol { margin: 0; padding-left: 12pt; }
+      .crit { color: #a4161a; font-weight: 600; }
+      .note {
+        background: #fff8e1;
+        border-left: 4px solid #f0ad00;
+        padding: 5pt 8pt;
+        margin: 0 0 8pt;
+      }
+      .blank td { height: 20pt; }
+      .cover {
+        height: 178mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        break-after: page;
+      }
+      .cover .sub { font-size: 14pt; color: #43566b; margin-bottom: 18pt; }
+      .cover table { width: 60%; }
+      .page-break { break-before: page; }
+      .section { break-before: page; }
+          .tag { display:inline-block; font-size:7.5pt; font-weight:600; padding:0 3pt; border-radius:2pt; margin-right:2pt; }
+      .usb { background:#e3f0ff; color:#0b4f8a; }
+      .floor { background:#e8f6e8; color:#1e6b1e; }
+      .box { background:#fff1dc; color:#8a5300; }
+      .sim { background:#efe6fb; color:#5b2b99; }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <h1>AIDriver Code Acceptance Tests</h1>
+      <div class="sub">Checks that the AIDriver firmware, library and simulator code behave correctly on a working robot</div>
+      <table class="kv">
+        <tr><th>Document version</th><td>1.0</td></tr>
+        <tr><th>Date</th><td>1 December 2026</td></tr>
+        <tr><th>Repository</th><td>TempeHS/AIDriver_MicroPython_Challanges</td></tr>
+        <tr><th>Software build under test</th><td>Commit: &nbsp;</td></tr>
+        <tr><th>Firmware under test</th><td><code>AI_Driver_RP2040.uf2</code>, AIDriver version <code>2026.12.01</code>, MicroPython v1.30.0-preview</td></tr>
+        <tr><th>Simulator URL</th><td>https://tempehs.github.io/AIDriver_MicroPython_Challanges/</td></tr>
+        <tr><th>Testers</th><td>&nbsp;</td></tr>
+      </table>
+    </section>
+
+    <h2>1. Purpose</h2>
+    <p>
+      These tests catch problems in the <strong>code</strong>: the AIDriver firmware, the <code>aidriver</code> and
+      event log libraries, and how the simulator matches them. They assume the robot is <strong>assembled, wired
+      correctly and working</strong>. If a test fails, the cause is expected to be in the software, so record exactly
+      what you saw.
+    </p>
+    <p>They focus on the problems most likely to affect students:</p>
+    <ul>
+      <li>the robot driving off after a program crashes or ends,</li>
+      <li>fast loops filling the robot’s storage until it stops responding,</li>
+      <li>misleading warnings (for example blaming wiring when nothing is in range),</li>
+      <li>common student mistakes (speeds above 255, <code>hold_state</code> in milliseconds) going unnoticed,</li>
+      <li>GP4 recovery not leaving the robot in a clean, working state.</li>
+    </ul>
+    <p>
+      The general release UAT (<code>AIDriver_UAT.pdf</code>) covers the Robot toolbar, browsers and Chromebooks, and
+      the student experience. This document doesn’t repeat those tests.
+    </p>
+
+    <h2>2. Equipment</h2>
+    <table class="kv">
+      <tr><th>Robot</th><td>One working AIDriver robot flashed with the firmware above, battery pack charged.</td></tr>
+      <tr><th>Computer</th><td>Chrome or Edge on a computer, simulator open, USB data cable.</td></tr>
+      <tr><th>Other</th><td>MicroPython Lab (CT-B03, CT-R01, CT-R02); a jumper wire (GP4 to GND); a box or block to stand the robot on so its wheels spin freely; a wall or flat board; a tape measure; a timer.</td></tr>
+      <tr><th>Space</th><td>At least 2 m × 2 m of floor with a wall or board on one side; a walled area for CT-L01 if possible.</td></tr>
+      <tr><th>Test programs</th><td>Appendix A (P1–P16). Paste each one into the simulator’s code editor when a step names it.</td></tr>
+    </table>
+
+    <h3>Test set-ups</h3>
+    <table>
+      <thead><tr><th style="width:10%">Tag</th><th>Meaning</th></tr></thead>
+      <tr><td><span class="tag usb">USB</span></td><td>Robot plugged into the computer, connected with <strong>Connect robot</strong>, <strong>battery switch off</strong>. Motors don’t turn, but the code runs exactly as it would on the floor and its output appears as <code>[Robot]</code> lines.</td></tr>
+      <tr><td><span class="tag box">BOX</span></td><td>Program uploaded, USB unplugged, robot standing on a box so its wheels spin freely, battery on. Used to watch the motors safely.</td></tr>
+      <tr><td><span class="tag floor">FLOOR</span></td><td>Program uploaded, USB unplugged, robot on the floor, battery on.</td></tr>
+      <tr><td><span class="tag sim">SIM</span></td><td>Simulator only, no robot needed.</td></tr>
+    </table>
+    <div class="note">
+      <strong>Reading the log after a BOX or FLOOR run:</strong> switch the battery off before plugging in. Plugging in
+      restarts the robot, which begins a new log, so the run you just watched is under <strong>Logs → Previous run</strong>.
+      Never plug in the USB cable with the battery switched on.
+    </div>
+
+    <h3>How to record results</h3>
+    <ul>
+      <li>Run the tests in order within each section. Tick <strong>Pass</strong> only if everything in “Expected result” happens.</li>
+      <li>On a failure, tick <strong>Fail</strong>, write what happened in Notes and add it to the defect log (section 5). Copy the debug panel lines or use <strong>Logs → Download</strong> and attach the file.</li>
+      <li>Messages in <code>code font</code> must match word for word.</li>
+      <li>Tests marked <span class="crit">Critical</span> must pass for release.</li>
+    </ul>
+
+    <h2 class="section">3. Test cases</h2>
+
+    <h3>3.1 Firmware and start-up</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-B01</td>
+        <td>Robot reports the right firmware <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Plug in the robot and press <strong>Connect robot</strong>.</li><li>Hover over the status pill.</li></ol></td>
+        <td>Status “Pico connected” (green). Debug panel and tooltip show <code>AIDriver 2026.12.01</code>. No “Firmware update needed” and no “own copy of aidriver.py” warning.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-B02</td>
+        <td>Built-in library loads in a program<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> program <strong>P1</strong>.</li></ol></td>
+        <td>Output shows <code>[Robot] AIDriver version 2026.12.01</code> then “Program finished”. No <code>ImportError</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-B03</td>
+        <td>Missing main.py is recreated<br /><span class="tag usb">USB</span></td>
+        <td><ol><li>In MicroPython Lab, delete <code>main.py</code> from the robot.</li><li>Unplug, wait 3 s, plug back in, open the robot’s files again.</li></ol></td>
+        <td><code>main.py</code> is back and contains the default hardware test (starts with <code>from aidriver import AIDriver, hold_state</code>).</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-B04</td>
+        <td>Each start begins a new log and keeps the previous one<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P5</strong> and wait for “Program finished”.</li><li><strong>Upload &amp; Run</strong> <strong>P6</strong> and wait for “Program finished”.</li><li>Press <strong>Logs</strong>.</li></ol></td>
+        <td><strong>This run</strong> starts with <code>===== RUN START =====</code> and has no drive or brake lines (P6 only prints). <strong>Previous run</strong> contains P5’s <code>Drive forward …</code> and <code>Brake applied; motors stopping</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.2 Motors stop when the program stops</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-S01</td>
+        <td>Crash while driving <span class="crit">Critical</span><br /><span class="tag box">BOX</span></td>
+        <td><ol><li><strong>Upload</strong> (not Run) <strong>P2</strong>.</li><li>Unplug. Put the robot on a box so the wheels spin freely. Switch the battery on.</li><li>Watch the wheels for 10 s.</li><li>Switch the battery off, plug in, <strong>Connect robot</strong>, press <strong>Logs</strong> and open <strong>Previous run</strong> (plugging in restarts the robot, which starts a new log).</li></ol></td>
+        <td>Wheels spin for about 2 s, then <strong>stop by themselves</strong> and stay stopped. The log shows the drive, then <code>Program ended; motors stopped automatically</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-S02</td>
+        <td>Program ends without brake() <span class="crit">Critical</span><br /><span class="tag box">BOX</span></td>
+        <td><ol><li><strong>Upload</strong> <strong>P3</strong>.</li><li>Unplug, robot on the box, battery on. Watch for 10 s.</li><li>Switch the battery off, plug in, <strong>Connect robot</strong>, press <strong>Logs</strong> and open <strong>Previous run</strong> (plugging in restarts the robot, which starts a new log).</li></ol></td>
+        <td>Wheels spin for about 2 s then stop. The log ends with <code>Program ended; motors stopped automatically</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-S03</td>
+        <td>Crash shown over USB <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery <strong>off</strong>. <strong>Upload &amp; Run</strong> <strong>P2</strong>.</li></ol></td>
+        <td>After about 2 s the output shows a <code>NameError</code> for <code>undefined_name</code> on line 6, then <code>[Robot] [AIDriver] Program ended: motors stopped automatically</code>, then “Program finished”.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-S04</td>
+        <td>Stop robot button during a drive loop <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. <strong>Upload &amp; Run</strong> <strong>P4</strong>.</li><li>After 5 s press <strong>Stop robot</strong>.</li><li>Press <strong>Upload</strong> with any program.</li></ol></td>
+        <td>Program stops within a few seconds. Output includes <code>Program ended: motors stopped automatically</code>. The upload afterwards works normally.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-S05</td>
+        <td>No message when the program brakes itself<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P5</strong>.</li></ol></td>
+        <td>Output shows <code>done</code> and “Program finished”, but <strong>not</strong> “Program ended: motors stopped automatically”.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-S06</td>
+        <td>No message or error for a program without a robot<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P6</strong>.</li></ol></td>
+        <td>Output shows <code>hello</code> and “Program finished”. No AIDriver message and no error.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.3 Event log and robot storage</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-L01</td>
+        <td>Fast obstacle loop for 10 minutes (the original crash) <span class="crit">Critical</span><br /><span class="tag floor">FLOOR</span></td>
+        <td><ol><li><strong>Upload</strong> <strong>P7</strong>. Unplug, put the robot in a walled area (or on the box facing a wall), battery on.</li><li>Leave it running for <strong>10 minutes</strong>.</li><li>Switch the battery off, plug in, <strong>Connect robot</strong>, press <strong>Logs</strong> and open <strong>Previous run</strong> (plugging in restarts the robot, which starts a new log).</li><li>Press <strong>Upload</strong> with <strong>P5</strong>.</li></ol></td>
+        <td>After 10 min the robot is still running (driving or turning; not stopped). Connecting works first time. The log is readable: straight driving shows as summary lines like <code>… last 2 events repeated 50 more times – latest distance reading: 693 mm</code>, and each turn as a few lines (brake, hold, rotate). The log may end with <code>LOG FULL</code>; that is expected. The upload succeeds (no “storage is full”).</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-L02</td>
+        <td>Log stops at its size limit <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. <strong>Upload &amp; Run</strong> <strong>P8</strong> and wait for <code>finished</code>.</li><li>Press <strong>Logs</strong>, then <strong>Download</strong> and check the file size.</li><li><strong>Upload</strong> <strong>P5</strong>.</li></ol></td>
+        <td><code>finished</code> appears (the program is not slowed down or stopped). <strong>This run</strong> ends with <code>===== LOG FULL: later events not recorded =====</code>. The downloaded file is 32 KB or less. The upload succeeds.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-L03</td>
+        <td>Distance readings don’t flood the log<br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. Point the sensor at a wall about 50 cm away.</li><li><strong>Upload &amp; Run</strong> <strong>P9</strong> (10 s). Halfway through, move your hand in front of the sensor for 1 s.</li><li>Press <strong>Logs</strong>.</li></ol></td>
+        <td>The output shows a distance about every 0.1 s (100 values). The log has <strong>far fewer</strong> lines than that (under 20): repeated <code>Robot holding state for 0.10 second(s)</code> is summarised, and the summaries end with <code>latest distance reading: … mm</code> close to the wall distance.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-L04</td>
+        <td>Final repeat is summarised when the program ends<br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. <strong>Upload &amp; Run</strong> <strong>P4</strong>, wait 8 s, press <strong>Stop robot</strong>.</li><li>Press <strong>Logs</strong>.</li></ol></td>
+        <td>The last lines of <strong>This run</strong> are a summary such as <code>… last 2 events repeated 79 more times</code> followed by <code>Program ended; motors stopped automatically</code>, so the log covers the whole run.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.4 Warnings and errors in student code</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-W01</td>
+        <td>Speed above 255 and in the stopped range <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. <strong>Upload &amp; Run</strong> <strong>P10</strong>.</li><li>Press <strong>Logs</strong>.</li></ol></td>
+        <td>Output shows each warning <strong>once</strong>: <code>Speed 300 is above 255 - the real robot treats it as a raw PWM value (0-65535), so it will barely move</code> and <code>Speed 50 is in the stopped range (0-80) - the real robot may not move</code>. No warning for speed 0. Then <code>done</code>. The log says the 300 drive “will barely move” and does <strong>not</strong> call it “very fast”.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-W02</td>
+        <td>Negative speed<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P11</strong>.</li></ol></td>
+        <td>Output shows <code>ValueError: Speed must be between 0 and 255, got -50</code> with <code>line 3</code> in the traceback. “Program finished” follows.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-W03</td>
+        <td>hold_state mistakes<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P12</strong>.</li><li>When the second warning appears, press <strong>Stop robot</strong>.</li></ol></td>
+        <td><code>hold_state(-1) - time can't be negative, so the robot doesn't wait</code>, then <code>after negative</code> straight away, then <code>hold_state(1000) waits 1000 seconds - hold_state uses seconds, not milliseconds</code>. The robot then waits until stopped.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-W04</td>
+        <td>Same warnings in the simulator<br /><span class="tag sim">SIM</span></td>
+        <td><ol><li>In the simulator, <strong>Run</strong> <strong>P10</strong>, then <strong>P12</strong> (press Stop after the second warning), then <strong>P11</strong>.</li></ol></td>
+        <td>The debug panel shows the same warning text as CT-W01 and CT-W03 (each once), and the same <code>ValueError</code> for P11 on line 3.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.5 Distance sensor code</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-U01</td>
+        <td>Readings in range <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Battery off. Point the sensor at a flat wall 30 cm away (measured from the front of the sensor).</li><li><strong>Upload &amp; Run</strong> <strong>P13</strong>.</li></ol></td>
+        <td>All 30 values are between 280 and 320. No <code>[AIDriver]</code> warnings.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-U02</td>
+        <td>Open space is not blamed on wiring <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Point the sensor at open space: up at a high ceiling or across a large room (nothing within 2 m).</li><li><strong>Upload &amp; Run</strong> <strong>P13</strong>.</li></ol></td>
+        <td>Values are <code>-1</code> (or the odd reading from something far away). Warnings are <code>No echo – nothing in range?</code> and/or <code>Out of range (…mm)</code> followed by dots. <strong>Never</strong> <code>Echo pin stuck HIGH – check wiring</code> or <code>Sensor error – check wiring</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-U03</td>
+        <td>Moving from open space to a wall<br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Start as in CT-U02. After about 3 s, hold a book 30 cm in front of the sensor.</li></ol></td>
+        <td>The warning line ends and normal readings (about 300) continue on new lines. No errors.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-U04</td>
+        <td>Very fast readings<br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Sensor at a wall 50 cm away. <strong>Upload &amp; Run</strong> <strong>P14</strong>.</li><li>Repeat with the sensor pointing at open space.</li></ol></td>
+        <td>At the wall: 50 values close to 500. In open space: <code>-1</code> values with “No echo” or “Out of range” warnings only (no “check wiring”). <code>done</code> appears both times.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.6 Robustness</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-X01</td>
+        <td>Program that prints very fast <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P15</strong>. Let it run 60 s.</li><li>Press <strong>Stop robot</strong>, then <strong>Upload</strong> <strong>P5</strong>.</li></ol></td>
+        <td>The page stays usable; the debug panel may show “… more line(s) not shown”. Stop works within a few seconds. The upload works.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-X02</td>
+        <td>Debug output in a long loop<br /><span class="tag usb">USB</span></td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P7</strong> (it has <code>DEBUG_AIDRIVER = True</code>). Leave it 2 minutes.</li><li>Press <strong>Stop robot</strong>.</li></ol></td>
+        <td><code>[AIDriver]</code> debug lines keep arriving for the whole 2 minutes (no freeze, no <code>MemoryError</code>). Stop works.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-X03</td>
+        <td>Detect and stop on the floor<br /><span class="tag floor">FLOOR</span></td>
+        <td><ol><li>Place the robot 1 m from a wall, facing it. <strong>Upload</strong> <strong>P16</strong>.</li><li>Unplug, battery on.</li><li>Switch the battery off, plug in, <strong>Connect robot</strong>, press <strong>Logs</strong> and open <strong>Previous run</strong> (plugging in restarts the robot, which starts a new log).</li></ol></td>
+        <td>The robot drives at the wall and stops about 20–30 cm before it, and stays stopped. In the log, the summary lines’ <code>latest distance reading</code> gets smaller, then <code>Brake applied; motors stopping</code> (no “Program ended: motors stopped automatically”, because the program braked).</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h3>3.7 GP4 recovery</h3>
+    <table class="tc">
+      <thead><tr><th>ID</th><th>Test</th><th>Steps</th><th>Expected result</th><th>Result</th><th>Notes</th></tr></thead>
+      <tr>
+        <td>CT-R01</td>
+        <td>Recovery wipes everything except main.py and the logs <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>In MicroPython Lab save: <code>boot.py</code> (containing <code>print('my boot')</code>), <code>aidriver.py</code> (any text), <code>notes.txt</code>, and <code>lib/test.py</code>. Change <code>main.py</code> to <code>print('student code')</code>.</li><li>Unplug. Connect GP4 to GND. Plug in and wait 5 s.</li><li>Unplug, remove the wire, plug in, and look at the robot’s files.</li></ol></td>
+        <td>Only <code>main.py</code> and <code>event_log.txt</code> are left (<code>event_log_prev.txt</code> may also be there). <code>main.py</code> is the default hardware test again. <strong>Connect robot</strong> shows no “own copy of aidriver.py” warning.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+      <tr>
+        <td>CT-R02</td>
+        <td>Normal start keeps student files <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
+        <td><ol><li>Save <code>notes.txt</code> and <code>lib/test.py</code> again and change <code>main.py</code> to <code>print('student code')</code>.</li><li>Unplug and plug in <strong>without</strong> the GP4 wire.</li></ol></td>
+        <td>All the files are still there and <code>main.py</code> still prints <code>student code</code>.</td>
+        <td>☐ Pass<br />☐ Fail</td><td></td>
+      </tr>
+    </table>
+
+    <h2 class="section">4. Results summary</h2>
+    <table>
+      <thead><tr><th style="width:40%">Section</th><th>Tests</th><th>Passed</th><th>Failed</th><th>Not run</th></tr></thead>
+      <tr><td>3.1 Firmware and start-up</td><td>4</td><td></td><td></td><td></td></tr>
+      <tr><td>3.2 Motors stop when the program stops</td><td>6</td><td></td><td></td><td></td></tr>
+      <tr><td>3.3 Event log and robot storage</td><td>4</td><td></td><td></td><td></td></tr>
+      <tr><td>3.4 Warnings and errors in student code</td><td>4</td><td></td><td></td><td></td></tr>
+      <tr><td>3.5 Distance sensor code</td><td>4</td><td></td><td></td><td></td></tr>
+      <tr><td>3.6 Robustness</td><td>3</td><td></td><td></td><td></td></tr>
+      <tr><td>3.7 GP4 recovery</td><td>2</td><td></td><td></td><td></td></tr>
+      <tr><th>Total</th><th>27 (13 Critical)</th><th></th><th></th><th></th></tr>
+    </table>
+
+    <h2>5. Defect log</h2>
+    <p>Severity: <strong>High</strong> = unsafe, or stops a class using the robot; <strong>Medium</strong> = wrong behaviour with a workaround; <strong>Low</strong> = wording or cosmetic.</p>
+    <table class="blank">
+      <thead><tr><th style="width:5%">#</th><th style="width:9%">Test ID</th><th style="width:40%">What happened (paste output or attach log)</th><th style="width:9%">Severity</th><th style="width:11%">Reported by</th><th style="width:12%">Fixed in (commit)</th><th>Retest</th></tr></thead>
+      <tr><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>4</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>5</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr><td>8</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </table>
+
+    <h2>6. Acceptance criteria</h2>
+    <ol>
+      <li>All 13 Critical tests pass.</li>
+      <li>No open High severity defects. Any failure in section 3.2 (motors stopping) is always High.</li>
+      <li>At least 90% of all tests pass, and every open Medium or Low defect has an agreed fix or workaround.</li>
+    </ol>
+
+    <h2>7. Sign-off</h2>
+    <table class="blank">
+      <thead><tr><th style="width:20%">Role</th><th style="width:24%">Name</th><th style="width:16%">Decision</th><th style="width:22%">Signature</th><th>Date</th></tr></thead>
+      <tr><td>Tester</td><td></td><td>☐ Accept<br />☐ Reject</td><td></td><td></td></tr>
+      <tr><td>Acceptance owner</td><td></td><td>☐ Accept<br />☐ Reject</td><td></td><td></td></tr>
+      <tr><td>Developer</td><td></td><td>☐ Accept<br />☐ Reject</td><td></td><td></td></tr>
+    </table>
+
+    <h2 class="section">Appendix A. Test programs</h2>
+    <p>Paste into the simulator’s code editor. If the simulator shows “The simulator found: …”, choose <strong>Upload anyway</strong>.</p>
+
+    <h3>P1 – Firmware version (CT-B02)</h3>
+<pre>import aidriver
+
+print("AIDriver version", aidriver.__version__)</pre>
+
+    <h3>P2 – Crash while driving (CT-S01, CT-S03)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+my_robot.drive_forward(200, 200)
+hold_state(2)
+print(undefined_name)   # line 6: NameError, the program crashes here</pre>
+
+    <h3>P3 – Ends without brake() (CT-S02)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+my_robot.drive_forward(200, 200)
+hold_state(2)
+print("end of program")</pre>
+
+    <h3>P4 – Drive loop that runs until stopped (CT-S04, CT-L04)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+while True:
+    my_robot.drive_forward(200, 200)
+    hold_state(0.1)</pre>
+
+    <h3>P5 – Brakes itself (CT-B04, CT-S05, uploads)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+my_robot.drive_forward(200, 200)
+hold_state(1)
+my_robot.brake()
+print("done")</pre>
+
+    <h3>P6 – No robot (CT-B04, CT-S06)</h3>
+<pre>print("hello")</pre>
+
+    <h3>P7 – Obstacle avoidance loop (CT-L01, CT-X02)</h3>
+<pre>from aidriver import AIDriver, hold_state
+import aidriver
+
+aidriver.DEBUG_AIDRIVER = True
+my_robot = AIDriver()
+
+while True:
+    distance = my_robot.read_distance()
+    if distance != -1 and distance &lt; 300:
+        my_robot.brake()
+        hold_state(0.5)
+        my_robot.rotate_left(180)
+        hold_state(0.5)
+        my_robot.brake()
+    else:
+        my_robot.drive_forward(200, 200)
+        hold_state(0.1)</pre>
+
+    <h3>P8 – Fill the log: 2000 different drive commands (CT-L02). Battery off!</h3>
+<pre>from aidriver import AIDriver
+
+my_robot = AIDriver()
+for i in range(2000):
+    my_robot.drive_forward(100 + i % 150, 100 + (i * 7) % 150)
+my_robot.brake()
+print("finished")</pre>
+
+    <h3>P9 – Distance every 0.1 s for 10 s (CT-L03)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+for i in range(100):
+    print(my_robot.read_distance())
+    hold_state(0.1)</pre>
+
+    <h3>P10 – Speed warnings (CT-W01, CT-W04)</h3>
+<pre>from aidriver import AIDriver
+
+my_robot = AIDriver()
+my_robot.drive_forward(300, 300)
+my_robot.drive_forward(300, 300)
+my_robot.rotate_left(50)
+my_robot.rotate_left(50)
+my_robot.drive_forward(0, 0)
+my_robot.brake()
+print("done")</pre>
+
+    <h3>P11 – Negative speed (CT-W02, CT-W04)</h3>
+<pre>from aidriver import AIDriver
+my_robot = AIDriver()
+my_robot.drive_forward(-50, 200)</pre>
+
+    <h3>P12 – hold_state mistakes (CT-W03, CT-W04)</h3>
+<pre>from aidriver import hold_state
+
+hold_state(-1)
+print("after negative")
+hold_state(1000)</pre>
+
+    <h3>P13 – Distance readings (CT-U01 to CT-U03)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+for i in range(30):
+    print("distance", my_robot.read_distance())
+    hold_state(0.2)
+print("done")</pre>
+
+    <h3>P14 – Very fast readings (CT-U04)</h3>
+<pre>from aidriver import AIDriver
+
+my_robot = AIDriver()
+for i in range(50):
+    print(my_robot.read_distance())
+print("done")</pre>
+
+    <h3>P15 – Prints as fast as possible (CT-X01)</h3>
+<pre>n = 0
+while True:
+    n = n + 1
+    print("line", n)</pre>
+
+    <h3>P16 – Detect and stop (CT-X03)</h3>
+<pre>from aidriver import AIDriver, hold_state
+
+my_robot = AIDriver()
+my_robot.drive_forward(180, 180)
+distance = my_robot.read_distance()
+while distance == -1 or distance &gt; 250:
+    hold_state(0.05)
+    distance = my_robot.read_distance()
+my_robot.brake()
+print("stopped at", distance)</pre>
+
+    <h2>Appendix B. References</h2>
+    <ul>
+      <li><code>docs/Common_Errors.md</code> §7 (robot warnings), §9 (distance sensor), §10 (upload problems)</li>
+      <li><code>docs/developer/firmware-parity.md</code> – how the simulator matches the robot, and stopping when the program ends</li>
+      <li><code>docs/Build_Custom_MicroPython_Firmware.md</code> – firmware build, the <code>main.c</code> patch and GP4 recovery</li>
+      <li><code>docs/UAT/AIDriver_UAT.pdf</code> – general release UAT (toolbar, browsers, student experience)</li>
+    </ul>
+  </body>
+</html>

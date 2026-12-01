@@ -194,7 +194,21 @@ Python cannot find the `aidriver` library file.
 
 ---
 
-## 7. Robot freezes or keeps rebooting
+## 7. Warnings printed by the robot
+
+The robot prints each of these once per run (the simulator shows the same ones):
+
+| Warning | What it means |
+| --- | --- |
+| `Speed 300 is above 255 ...` | Speeds go from 0 to 255. Above 255 the robot treats the number as a raw PWM value, so `300` is almost stopped. |
+| `Speed 50 is in the stopped range (0-80) ...` | The motors need more power than this to turn. Try 150-220. |
+| `hold_state(1000) waits 1000 seconds ...` | `hold_state` uses **seconds**. For one second write `hold_state(1)`, for half a second `hold_state(0.5)`. |
+| `hold_state(-1) - time can't be negative ...` | Check the calculation that gives the time. The robot does not wait at all. |
+| `Program ended: motors stopped automatically` | Your program finished, crashed or was stopped while the motors were running, so the robot braked by itself. Read the lines above it for any error. |
+
+---
+
+## 8. Robot freezes or keeps rebooting
 
 **What it looks like:**
 
@@ -204,8 +218,11 @@ Python cannot find the `aidriver` library file.
 
 - An infinite loop with **no `sleep()`** call (CPU never gets a break).
 - Very tight loops that spam the console with prints.
+- **Old AIDriver firmware** (before version 2026.12.01): every drive, brake and `hold_state` call was written to `event_log.txt`, so a fast `while True` loop filled the robot's storage within minutes. This can happen even when the same code runs perfectly in the simulator. The simulator shows **Firmware update needed** when you connect a robot like this.
 
 **How to fix:**
+
+- If the robot has old firmware, copy your code somewhere safe, then connect **GP4 to GND** while powering on. This deletes the files on the robot and restores `main.py`. Then give the robot to your teacher to update the firmware.
 
 - Always include a small delay in your main loop, for example:
 
@@ -219,7 +236,7 @@ Python cannot find the `aidriver` library file.
 
 ---
 
-## 8. Ultrasonic sensor always reads -1
+## 9. Ultrasonic sensor always reads -1
 
 **What it looks like:**
 
@@ -228,8 +245,8 @@ Python cannot find the `aidriver` library file.
 **Likely causes:**
 
 - Sensor is too close (< 20 mm) or too far (> 2000 mm) from any object.
-- Sensor is pointing into open space.
-- Wiring issue on TRIG/ECHO pins.
+- Sensor is pointing into open space. The robot prints `No echo – nothing in range?`.
+- Wiring issue on TRIG/ECHO pins. The robot prints `Echo pin stuck HIGH – check wiring` (only after several readings in a row, so a single long echo is not mistaken for a wiring fault).
 
 **How to fix:**
 
@@ -249,7 +266,7 @@ Python cannot find the `aidriver` library file.
 
 ---
 
-## 9. Problems uploading from the simulator
+## 10. Problems uploading from the simulator
 
 The **Robot** buttons above the code editor (Connect robot, Upload, Upload & Run, Logs, Stop robot) need **Chrome or Edge on a computer**.
 
@@ -259,11 +276,11 @@ The **Robot** buttons above the code editor (Connect robot, Upload, Upload & Run
 | "The robot is being used by another program or tab." | Close MicroPython Lab, Thonny or any other simulator tab that is connected, then press **Connect robot** again. |
 | "Connected, but the robot didn't answer like MicroPython." | Give your robot to your teacher to install the AIDriver firmware. |
 | "This robot doesn't have the AIDriver firmware" or "This robot's AIDriver firmware is out of date" (the status shows **Firmware update needed**) | Give your robot to your teacher to install or update the firmware. You can still upload, but your code may not work properly until the firmware is updated. |
-| "The robot's program won't stop." | Your program is ignoring Stop (for example a `try`/`except` around `while True`). Unplug the robot, connect **GP4 to GND**, plug it back in to restore the default `main.py`, remove the wire, then upload again. |
+| "The robot's program won't stop." | Your program is ignoring Stop (for example a `try`/`except` around `while True`). Copy your code somewhere safe. Unplug the robot, connect **GP4 to GND** and plug it back in: this deletes all files on the robot and restores the default `main.py`. Remove the wire, then upload again. |
 | "Fix the error on line … before uploading." | The simulator found a syntax error. Fix the marked line: the robot would stop at this error. |
 | "The simulator found: …" | These are simulator rules (for example only `aidriver` and `time` imports). Your code may still work on the robot, so you can choose **Upload anyway**. |
 | "The upload didn't save correctly, so your old main.py was kept." | Press **Upload** again. The robot still has its previous program. |
-| "The robot's storage is full." | Delete files you don't need with MicroPython Lab, or use GP4 recovery mode. |
+| "The robot's storage is full." | Delete files you don't need with MicroPython Lab, or use GP4 recovery mode (this deletes everything except `main.py` and the logs). |
 | "The robot was disconnected." | Plug the USB cable back in. The simulator reconnects by itself for 10 seconds; after that, press **Connect robot**. |
 
 ---

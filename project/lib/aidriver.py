@@ -9,7 +9,7 @@ Dependencies: machine, time modules (built into MicroPython)
 """
 
 # Shown by the simulator's Robot toolbar when it connects
-__version__ = "2026.11.26"
+__version__ = "2026.12.01"
 
 from machine import Pin, PWM, time_pulse_us
 from time import sleep_us, sleep_ms, sleep as _sleep, ticks_ms, ticks_diff
@@ -33,8 +33,16 @@ def _speed_band(speed_value):
     return "very fast"
 
 
+_RAW_PWM_NOTE = "above 255 is a raw PWM value (0-65535), so that wheel will barely move"
+
+
 def _describe_drive(direction, right_speed, left_speed):
     """Build an event-log sentence for forward/backward movement commands."""
+    if right_speed > 255 or left_speed > 255:
+        return (
+            f"{direction} requested with R={right_speed}, L={left_speed} – "
+            "a speed " + _RAW_PWM_NOTE
+        )
     max_speed = max(right_speed, left_speed)
     if max_speed <= 80:
         return (
@@ -56,6 +64,11 @@ def _describe_drive(direction, right_speed, left_speed):
 
 def _describe_rotation(direction, turn_speed):
     """Build an event-log sentence for rotate commands."""
+    if turn_speed > 255:
+        return (
+            f"Rotate {direction} requested with speed {turn_speed} – "
+            "a speed " + _RAW_PWM_NOTE.replace("that wheel", "the robot")
+        )
     if turn_speed <= 80:
         return (
             f"Rotate {direction} requested with speed {turn_speed} – "
@@ -69,41 +82,105 @@ def _describe_rotation(direction, turn_speed):
 # Global debug flag for AIDriver library
 DEBUG_AIDRIVER = False
 
+# Speeds at or below this are too low for the real motors to turn
+_STOPPED_SPEED_MAX = 80
+
+# hold_state() longer than this is probably milliseconds by mistake
+_HOLD_WARN_SECONDS = 30
+
+# Warnings already shown this run (each is printed once, like the simulator)
+_warnings_shown = set()
+
+
+def _warn_once(message):
+    """Print a student-facing warning once per run (always, not just in debug)."""
+    if message in _warnings_shown:
+        return
+    _warnings_shown.add(message)
+    print("[AIDriver] " + message)
+    if eventlog is not None:
+        try:
+            eventlog.log_event("Warning: " + message)
+        except Exception:
+            pass
+
+
+# Robots created this run, so the firmware can stop them when main.py ends
+_robots = []
+
+
+def _program_ended():
+    """Brake every robot when the student's program stops.
+
+    The firmware runs the frozen ``_aidriver_stop.py`` after ``main.py``
+    finishes, crashes or is interrupted with Ctrl-C. Without this the motor
+    PWM keeps running and the robot drives off until its battery is
+    switched off.
+    """
+    was_moving = False
+    for robot in _robots:
+        try:
+            if robot.motor_right.is_moving() or robot.motor_left.is_moving():
+                was_moving = True
+            robot.motor_right.stop()
+            robot.motor_left.stop()
+        except Exception:
+            pass
+    if was_moving:
+        print("[AIDriver] Program ended: motors stopped automatically")
+        if eventlog is not None:
+            try:
+                eventlog.log_event("Program ended; motors stopped automatically")
+            except Exception:
+                pass
+
 
 # Onboard status LED – use GPIO 25 (Raspberry Pi Pico onboard LED).
 # GPIO 13 cannot be used here because it is the left-motor direction pin.
 # Using PWM for heartbeat - runs entirely in hardware with zero CPU impact.
 _STATUS_LED_PIN = 25
 _STATUS_LED_PWM = None  # Initialized lazily in AIDriver.__init__()
+_LED_MIN_FREQ = 8  # RP2040 minimum PWM frequency is ~7.5 Hz
 
 
 # Internal state for non-blocking heartbeat timing (legacy, kept for compatibility)
 _last_heartbeat_ms = 0
 
 
+# Distance readings are logged at most this often, unless they change a lot,
+# so a sensor loop cannot flood the event log
+_DISTANCE_LOG_MS = 1000
+_DISTANCE_LOG_CHANGE_MM = 100
+
+# After a reading with no echo the sensor holds ECHO high for ~38 ms (up to
+# ~200 ms on some clones). Wait this long for it before trying again, and
+# only call the pin stuck after this many readings in a row find it high.
+_ECHO_SETTLE_MS = 60
+_ECHO_STUCK_READS = 5
+
 # Ultrasonic sensor inline warning state
 _ultrasonic_fail_count = 0
-_ultrasonic_warned = False  # Have we printed the initial warning?
+_ultrasonic_warned = None  # The warning currently being printed, if any
 
 
 def _ultrasonic_warn_inline(message):
     """Print a warning once, then add dots for each subsequent failure.
 
     This approach works in all terminals including Arduino Lab which
-    doesn't support carriage return for in-place updates.
+    doesn't support carriage return for in-place updates. A different
+    message (e.g. "stuck HIGH" after "No echo") starts a new line.
     """
     global _ultrasonic_fail_count, _ultrasonic_warned
 
     _ultrasonic_fail_count += 1
 
-    # Print the initial warning (no newline)
-    if not _ultrasonic_warned:
-        # Use separate print to ensure message appears
-        print()  # newline first to separate from previous output
+    if _ultrasonic_warned != message:
+        # New warning: start it on its own line (no newline at the end)
+        print()
         print("[AIDriver] " + message, end="")
-        _ultrasonic_warned = True
+        _ultrasonic_warned = message
     else:
-        # Just add a dot for each subsequent failure
+        # Same warning again: just add a dot
         print(".", end="")
 
 
@@ -116,8 +193,7 @@ def _ultrasonic_warn_clear():
         print()  # newline
 
     _ultrasonic_fail_count = 0
-    _ultrasonic_warned = False
-    _ultrasonic_last_warn_ms = 0
+    _ultrasonic_warned = None
 
 
 def _start_pwm_heartbeat():
@@ -132,7 +208,7 @@ def _start_pwm_heartbeat():
 
     try:
         _STATUS_LED_PWM = PWM(Pin(_STATUS_LED_PIN))
-        _STATUS_LED_PWM.freq(8)  # RP2040 minimum PWM freq is ~8Hz
+        _STATUS_LED_PWM.freq(_LED_MIN_FREQ)
         _STATUS_LED_PWM.duty_u16(32768)  # 50% duty cycle
         _d("PWM heartbeat started (8Hz, hardware-driven)")
     except Exception as exc:
@@ -147,15 +223,18 @@ def heartbeat(period_ms=1000):
     The LED blinks automatically in hardware - no need to call this
     from a loop. Use it only if you want to change the blink speed.
 
+    The RP2040's PWM cannot run slower than about 8 Hz, so periods longer
+    than 125 ms all give the slowest (8 Hz) blink.
+
     Args:
-        period_ms: Blink period in milliseconds (default 1000 = 1Hz)
+        period_ms: Blink period in milliseconds (default 1000)
     """
     if _STATUS_LED_PWM is None:
         return
 
     try:
-        # Convert period to frequency (Hz)
-        freq = max(1, 1000 // period_ms)
+        # Convert period to frequency (Hz); 8 Hz is the RP2040 minimum
+        freq = max(_LED_MIN_FREQ, 1000 // max(1, period_ms))
         _STATUS_LED_PWM.freq(freq)
     except Exception:
         pass
@@ -251,6 +330,18 @@ def hold_state(seconds):
         # handle any deeper issues rather than raising here.
         seconds_float = 0
 
+    if seconds_float < 0:
+        _warn_once(
+            "hold_state({}) - time can't be negative, so the robot doesn't "
+            "wait".format(seconds)
+        )
+        seconds_float = 0
+    elif seconds_float > _HOLD_WARN_SECONDS:
+        _warn_once(
+            "hold_state({}) waits {} seconds - hold_state uses seconds, "
+            "not milliseconds".format(seconds, seconds)
+        )
+
     if eventlog is not None:
         try:
             if seconds_float == 1:
@@ -298,6 +389,10 @@ class UltrasonicSensor:
         # Timeout: 30,000μs allows ~2x longer echo wait (500 * 2 * 30)
         self.timeout_us = 30000
 
+        self._echo_high_reads = 0  # readings in a row that found ECHO high
+        self._last_logged_mm = None
+        self._last_logged_ms = 0
+
     def read_distance_mm(self):
         """
         Read distance from the sensor and return it in millimeters.
@@ -305,8 +400,21 @@ class UltrasonicSensor:
         Returns:
             int: Distance in millimeters, or -1 if the reading is out of range or fails.
         """
-        # Pre-check: ensure echo pin is LOW (not stuck high from wiring issue)
+        # Pre-check: ECHO must be LOW before triggering. It is still HIGH for
+        # a while after a reading that got no echo, so wait for it first.
         if self.echo_pin.value() != 0:
+            start = ticks_ms()
+            while (
+                self.echo_pin.value() != 0
+                and ticks_diff(ticks_ms(), start) < _ECHO_SETTLE_MS
+            ):
+                sleep_us(200)
+        if self.echo_pin.value() != 0:
+            self._echo_high_reads += 1
+            if self._echo_high_reads < _ECHO_STUCK_READS:
+                # Probably just the long pulse after "nothing in range"
+                _ultrasonic_warn_inline("No echo – nothing in range?")
+                return -1
             _ultrasonic_warn_inline("Echo pin stuck HIGH – check wiring")
             if _ultrasonic_fail_count <= 3 and eventlog is not None:
                 try:
@@ -314,6 +422,7 @@ class UltrasonicSensor:
                 except Exception:
                     pass
             return -1
+        self._echo_high_reads = 0
 
         # Send a 10μs trigger pulse with 5μs stabilization
         self.trig_pin.off()
@@ -326,7 +435,18 @@ class UltrasonicSensor:
             # Measure the duration of the echo pulse (with retry on failure)
             duration = time_pulse_us(self.echo_pin, 1, self.timeout_us)
 
-            # time_pulse_us returns -1 on timeout and -2 on invalid state
+            # time_pulse_us returns -1 if ECHO went high but stayed high
+            # longer than the timeout (no echo came back: nothing in range)
+            # and -2 if ECHO never went high (the sensor did not answer).
+            if duration == -1:
+                _ultrasonic_warn_inline("No echo – nothing in range?")
+                if _ultrasonic_fail_count <= 3 and eventlog is not None:
+                    try:
+                        eventlog.log_event("ultrasonic: no echo (nothing in range)")
+                    except Exception:
+                        pass
+                return -1
+
             if duration < 0:
                 # Retry once after brief delay to handle transient issues
                 sleep_ms(20)  # Let sensor settle
@@ -336,7 +456,7 @@ class UltrasonicSensor:
                 sleep_us(10)
                 self.trig_pin.off()
                 duration = time_pulse_us(self.echo_pin, 1, self.timeout_us)
-                
+
                 # If still failing after retry, report error
                 if duration < 0:
                     _ultrasonic_warn_inline("Sensor error – check wiring")
@@ -359,12 +479,21 @@ class UltrasonicSensor:
                 _ultrasonic_warn_clear()
                 result = int(distance_mm)
                 
-                # Log AFTER timing-sensitive measurement is complete
-                if eventlog is not None:
+                # Log AFTER timing-sensitive measurement is complete. Only
+                # log once a second or on a big change, so a sensor loop
+                # cannot flood the log.
+                now = ticks_ms()
+                if eventlog is not None and (
+                    self._last_logged_mm is None
+                    or ticks_diff(now, self._last_logged_ms) >= _DISTANCE_LOG_MS
+                    or abs(result - self._last_logged_mm) >= _DISTANCE_LOG_CHANGE_MM
+                ):
+                    self._last_logged_mm = result
+                    self._last_logged_ms = now
                     try:
-                        eventlog.log_event(
-                            "distance reading: {} mm".format(result)
-                        )
+                        # log_reading keeps a drive/hold repeat collapsed
+                        log = getattr(eventlog, "log_reading", eventlog.log_event)
+                        log("distance reading: {} mm".format(result))
                     except Exception:
                         pass
                 return result
@@ -438,6 +567,17 @@ class L298N:
         """
         if speed < 0:
             raise ValueError("Speed must be between 0 and 255, got {}".format(speed))
+        # Same warnings as the simulator (aidriver-stub.js toMotorSpeed)
+        if speed > 255:
+            _warn_once(
+                "Speed {} is above 255 - the real robot treats it as a raw PWM "
+                "value (0-65535), so it will barely move".format(speed)
+            )
+        elif 0 < speed <= _STOPPED_SPEED_MAX:
+            _warn_once(
+                "Speed {} is in the stopped range (0-{}) - the real robot may "
+                "not move".format(speed, _STOPPED_SPEED_MAX)
+            )
         # Convert Arduino 0-255 range to RP2040 0-65535 range if needed
         if speed <= 255:
             self._pwm_val = int(speed * 257)  # 257 = 65535/255
@@ -566,6 +706,9 @@ class AIDriver:
             )
 
         _d("AIDriver initialized - debug logging active")
+
+        # Let the firmware brake this robot when main.py ends
+        _robots.append(self)
 
         # Start PWM-based heartbeat - runs entirely in hardware
         # with zero CPU interrupts or impact on motor control.

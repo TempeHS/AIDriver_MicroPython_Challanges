@@ -39,12 +39,22 @@ def boot_runner(tmp_path, monkeypatch):
     device.mkdir()
     monkeypatch.chdir(device)
 
+    def on_device(path):
+        """Map a device path ('/lib/x.py' or 'main.py') into the tmp folder."""
+        return str(device / path.lstrip("/"))
+
     fake_os = types.ModuleType("os")
-    fake_os.listdir = lambda path="/": real_os.listdir(device)
-    fake_os.remove = real_os.remove
-    fake_os.rename = real_os.rename
+    fake_os.listdir = lambda path="/": real_os.listdir(on_device(path))
+    fake_os.stat = lambda path: tuple(real_os.stat(on_device(path)))
+    fake_os.remove = lambda path: real_os.remove(on_device(path))
+    fake_os.rmdir = lambda path: real_os.rmdir(on_device(path))
+    fake_os.rename = lambda a, b: real_os.rename(on_device(a), on_device(b))
+    def clear_log():
+        (device / "event_log.txt").write_text("")
+        (device / "event_log_prev.txt").unlink(missing_ok=True)
+
     fake_eventlog = types.SimpleNamespace(
-        clear_log=lambda: None, log_separator=lambda: None
+        clear_log=clear_log, log_separator=lambda: None
     )
 
     def run(recovery):
@@ -68,27 +78,36 @@ def boot_runner(tmp_path, monkeypatch):
     return device, run
 
 
-def test_recovery_moves_boot_py_and_shadowing_modules_aside(boot_runner):
+def test_recovery_wipes_everything_except_main_and_logs(boot_runner):
     device, run = boot_runner
     (device / "main.py").write_text("student main")
+    (device / "event_log.txt").write_text("this run")
+    (device / "event_log_prev.txt").write_text("last run")
     (device / "boot.py").write_text("while True: pass")
     (device / "aidriver.py").write_text("broken copy")
-    (device / "aidriver.py.bak").write_text("older backup")
     (device / "eventlog.mpy").write_text("compiled copy")
     (device / "my_helpers.py").write_text("student module")
+    (device / "main.py.bak").write_text("upload backup")
+    (device / "lib" / "nested").mkdir(parents=True)
+    (device / "lib" / "aidriver.py").write_text("copy in lib")
+    (device / "lib" / "nested" / "deep.txt").write_text("deep file")
 
     namespace = run(recovery=True)
 
+    assert sorted(p.name for p in device.iterdir()) == ["event_log.txt", "main.py"]
     assert (device / "main.py").read_text() == DEFAULT_MAIN
-    assert not (device / "boot.py").exists()
-    assert (device / "boot.py.bak").read_text() == "while True: pass"
-    assert not (device / "aidriver.py").exists()
-    assert (device / "aidriver.py.bak").read_text() == "broken copy"
-    assert (device / "eventlog.mpy.bak").read_text() == "compiled copy"
-    assert (device / "my_helpers.py").read_text() == "student module"
+    assert (device / "event_log.txt").read_text() == ""
     assert namespace["stock_boot_ran"] is True
-    for leaked in ("MAIN_PY_CONTENT", "RECOVERY_BLOCKERS", "create_main_py", "os"):
+    for leaked in ("MAIN_PY_CONTENT", "RECOVERY_KEEP", "wipe_filesystem", "os"):
         assert leaked not in namespace
+
+
+def test_recovery_on_empty_filesystem_creates_main_py(boot_runner):
+    device, run = boot_runner
+
+    run(recovery=True)
+
+    assert (device / "main.py").read_text() == DEFAULT_MAIN
 
 
 def test_normal_boot_leaves_student_files_alone(boot_runner):
@@ -96,13 +115,15 @@ def test_normal_boot_leaves_student_files_alone(boot_runner):
     (device / "main.py").write_text("student main")
     (device / "boot.py").write_text("student boot")
     (device / "aidriver.py").write_text("student copy")
+    (device / "lib").mkdir()
+    (device / "lib" / "helper.py").write_text("student lib")
 
     run(recovery=False)
 
     assert (device / "main.py").read_text() == "student main"
     assert (device / "boot.py").read_text() == "student boot"
     assert (device / "aidriver.py").read_text() == "student copy"
-    assert not list(device.glob("*.bak"))
+    assert (device / "lib" / "helper.py").read_text() == "student lib"
 
 
 def test_normal_boot_creates_missing_main_py(boot_runner):

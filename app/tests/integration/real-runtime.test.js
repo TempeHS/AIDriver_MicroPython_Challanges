@@ -76,6 +76,27 @@ describe("Speed handling matches the robot library", () => {
   });
 });
 
+describe("hold_state warnings match the robot library", () => {
+  test("a hold_state over 30 s warns once that it uses seconds", async () => {
+    App.speedMultiplier = 1e6; // don't really wait 1000 s
+    await PythonRunner.run(ROBOT + "hold_state(1000)\nhold_state(1000)\n");
+    expect(
+      output.filter((m) => m.includes("hold_state(1000) waits 1000 seconds - hold_state uses seconds, not milliseconds")),
+    ).toHaveLength(1);
+  });
+
+  test("a negative hold_state warns and doesn't wait", async () => {
+    await PythonRunner.run(ROBOT + "hold_state(-1)\nprint('done')\n");
+    expect(output.some((m) => m.includes("time can't be negative"))).toBe(true);
+    expect(output).toContain("done");
+  });
+
+  test("normal hold_state values don't warn", async () => {
+    await PythonRunner.run(ROBOT + "hold_state(0.01)\n");
+    expect(output.some((m) => m.includes("hold_state(0.01)") && m.startsWith("WARN"))).toBe(false);
+  });
+});
+
 describe("Robot API parity", () => {
   test("service() exists as on the robot", async () => {
     await PythonRunner.run(ROBOT + "r.service()\nprint('serviced')\n");

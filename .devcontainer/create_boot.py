@@ -7,21 +7,6 @@ Uses proper Python repr() for safe string embedding
 import sys
 import os
 
-def recovery_blockers(lib_dir):
-    """Return filesystem names that recovery must move aside.
-
-    A user ``boot.py`` runs before ``main.py``, and a root-level module with the
-    same name as a frozen library shadows it (sys.path is ['', '.frozen', '/lib']).
-    """
-    names = ["boot.py"]
-    if os.path.isdir(lib_dir):
-        for filename in sorted(os.listdir(lib_dir)):
-            if filename.endswith(".py"):
-                module = filename[:-3]
-                names.extend([module + ".py", module + ".mpy"])
-    return names
-
-
 def create_boot_with_main(main_py_path, boot_py_path, boot_backup_path):
     """Create _boot.py with embedded main.py content"""
     
@@ -29,8 +14,6 @@ def create_boot_with_main(main_py_path, boot_py_path, boot_backup_path):
         print(f"Error: main.py not found at {main_py_path}")
         return False
 
-    blockers = recovery_blockers(os.path.join(os.path.dirname(main_py_path), "lib"))
-    
     # Backup original _boot.py if not already backed up
     if not os.path.exists(boot_backup_path):
         with open(boot_py_path, 'r') as src, open(boot_backup_path, 'w') as dst:
@@ -67,8 +50,9 @@ except Exception:
 # Embedded main.py content - properly escaped for Python
 MAIN_PY_CONTENT = {escaped_content}
 
-# Files that stop the frozen libraries or the default main.py from running
-RECOVERY_BLOCKERS = {tuple(blockers)!r}
+# Files recovery mode keeps. Everything else on the filesystem is deleted.
+# (main.py is then reset to the default and the logs are cleared.)
+RECOVERY_KEEP = ('main.py', 'event_log.txt', 'event_log_prev.txt')
 
 def check_recovery_mode():
     """Check if recovery mode is enabled (pin 4 connected to ground)"""
@@ -81,23 +65,50 @@ def check_recovery_mode():
         # If there's any error with pin configuration, assume no recovery
         return False
 
-def move_recovery_blockers():
-    """Rename user boot.py and shadowing library copies to *.bak"""
+def wipe_path(path):
+    """Delete a file, or a folder and everything in it. Returns files deleted."""
     try:
-        files = os.listdir('/')
+        is_dir = os.stat(path)[0] & 0x4000
+    except Exception:
+        return 0
+    if not is_dir:
+        try:
+            os.remove(path)
+            return 1
+        except Exception as e:
+            print("Warning: could not delete", path, ":", str(e))
+            return 0
+    count = 0
+    try:
+        names = os.listdir(path)
+    except Exception:
+        names = []
+    for name in names:
+        count += wipe_path(path + '/' + name)
+    try:
+        os.rmdir(path)
+    except Exception as e:
+        print("Warning: could not delete folder", path, ":", str(e))
+    return count
+
+def wipe_filesystem():
+    """Delete every file and folder in / except RECOVERY_KEEP.
+
+    The libraries frozen into the firmware are not on the filesystem, so
+    they are never touched. This removes boot.py, copies of the libraries
+    that would shadow the built-in ones, /lib and any other student files.
+    """
+    try:
+        names = os.listdir('/')
     except Exception:
         return
-    for name in RECOVERY_BLOCKERS:
-        if name not in files:
+    count = 0
+    for name in names:
+        if name in RECOVERY_KEEP:
             continue
-        backup = name + '.bak'
-        try:
-            if backup in files:
-                os.remove(backup)
-            os.rename(name, backup)
-            print("RECOVERY MODE: renamed", name, "to", backup)
-        except Exception as e:
-            print("Warning: could not rename", name, ":", str(e))
+        count += wipe_path('/' + name)
+        print("RECOVERY MODE: deleted", name)
+    print("RECOVERY MODE:", count, "file(s) deleted")
 
 def create_main_py():
     """Create main.py on filesystem if it doesn't exist or if recovery mode is active"""
@@ -110,10 +121,10 @@ def create_main_py():
             return
         
         if recovery_mode:
-            print("RECOVERY MODE: Pin 4 detected grounded - overwriting main.py with default")
-            move_recovery_blockers()
-            # When recovering, also clear any existing event log so that
-            # students start with a blank log file for the fresh main.py
+            print("RECOVERY MODE: Pin 4 detected grounded - wiping filesystem and restoring main.py")
+            wipe_filesystem()
+            # Clear the event logs so students start with a blank log
+            # for the fresh main.py
             if eventlog is not None:
                 try:
                     eventlog.clear_log()
@@ -144,8 +155,8 @@ if eventlog is not None:
         pass
 
 # Remove boot helpers from the REPL namespace and clean up memory
-del MAIN_PY_CONTENT, RECOVERY_BLOCKERS, check_recovery_mode
-del move_recovery_blockers, create_main_py, eventlog, Pin, os
+del MAIN_PY_CONTENT, RECOVERY_KEEP, check_recovery_mode
+del wipe_path, wipe_filesystem, create_main_py, eventlog, Pin, os
 gc.collect()
 del gc
 '''

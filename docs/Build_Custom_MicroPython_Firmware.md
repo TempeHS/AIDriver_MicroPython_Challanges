@@ -45,28 +45,37 @@ The script automatically:
 
 **Benefits:** Visible in IDE, editable, preserves user changes across reboots
 
+### **Patched MicroPython file:**
+- `ports/rp2/main.c` → one line added so the frozen `_aidriver_stop.py` runs every time `main.py` ends (finished, crashed or Ctrl-C), braking the motors. The patch is applied to a fresh copy of the stock file on every build (`patch_main_c` in `common_functions.sh`); if a MicroPython update changes the line that runs `main.py`, the build stops with an error instead of producing firmware without it.
+
 ---
 
 ## 🛡️ Recovery Mode Feature
 
-**Pin 4 Hardware Recovery:** If your `main.py` becomes corrupted or problematic:
+**Pin 4 Hardware Recovery:** If your `main.py` becomes corrupted or problematic, recovery resets the robot's filesystem to a clean state.
+
+> [!Warning]
+> Recovery **deletes every file and folder** on the robot except `main.py`, `event_log.txt` and `event_log_prev.txt`, and then resets those too. Copy any code you want to keep before using it.
 
 1. **Power off** the Pico
 2. **Connect GPIO pin 4 to ground** (use jumper wire to any GND pin)
 3. **Power on** or reset the Pico
-4. **Recovery activates** → `main.py` restored to default content, event logs cleared, and files that would block the built-in libraries are renamed to `*.bak`
+4. **Recovery activates** → every other file and folder is deleted, `main.py` is restored to default content and the event logs are cleared
 5. **Remove jumper** from pin 4
 6. **Reset** → Normal operation resumes with fresh `main.py`
 
-Recovery renames these files (if present) instead of deleting them, so student work can still be retrieved:
+Only the filesystem the student can see is wiped. The libraries frozen into the firmware (`aidriver`, `eventlog`, `hm10_controller`, etc.) are not files and cannot be deleted. The wipe removes, among other things:
 
 - `boot.py` - runs before `main.py`, so a broken one would stop the default code running
-- Root-level copies of the frozen libraries (`aidriver.py`, `eventlog.py`, `hm10_controller.py`, etc., and their `.mpy` versions) - MicroPython searches `/` before the frozen modules, so these would replace the built-in versions. Copies in `/lib` are not touched because frozen modules take priority over `/lib`.
+- Root-level copies of the frozen libraries (`aidriver.py`, `eventlog.mpy`, ...) - MicroPython searches `/` before the frozen modules, so these would replace the built-in versions
+- `/lib` and any other folders, student modules, and `*.bak` / `*.part` files left by uploads
 
 **Console output during recovery:**
 ```
-RECOVERY MODE: Pin 4 detected grounded - overwriting main.py with default
-RECOVERY MODE: renamed aidriver.py to aidriver.py.bak
+RECOVERY MODE: Pin 4 detected grounded - wiping filesystem and restoring main.py
+RECOVERY MODE: deleted aidriver.py
+RECOVERY MODE: deleted lib
+RECOVERY MODE: 4 file(s) deleted
 Recovery complete: main.py restored to default content
 ```
 
