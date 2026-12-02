@@ -135,7 +135,7 @@ The viewer shows **This run** (`event_log.txt`) and **Previous run** (`event_log
 | Missing or old AIDriver firmware | See [Firmware check](#firmware-check) |
 | Program won't stop (`wont-stop`) | GP4 recovery instructions (`RECOVERY_MESSAGE`) |
 | Hash mismatch | "The upload didn't save correctly, so your old main.py was kept. Try again." |
-| Storage full (`OSError: 28`) | "The robot's storage is full. Delete files with MicroPython Lab, or use GP4 recovery mode." |
+| Storage full (`OSError: 28`) | "The robot's storage is full. Use GP4 recovery mode to delete everything except main.py and the logs." |
 | Python error in a helper | "The robot reported: …" |
 | Timeout | "The robot stopped answering. Press Stop robot, then try again." |
 | Cable unplugged | "Trying to reconnect…", then after 10 s "The robot was disconnected. Plug it back in and press Connect." |

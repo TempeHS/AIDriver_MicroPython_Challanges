@@ -118,10 +118,11 @@ def test_spin_left():
 
 def test_brake_flag_triggers_brake():
     controller, hm10, driver = make_controller()
-    hm10.flags = 0x01
     hm10.left_speed = 80
     hm10.right_speed = 90
+    controller.update()  # driving
 
+    hm10.flags = 0x01
     controller.update()
 
     assert driver.brake_calls == 1
@@ -131,11 +132,24 @@ def test_brake_flag_triggers_brake():
 
 def test_stale_command_triggers_brake():
     controller, hm10, driver = make_controller()
-    hm10.stale = True
+    hm10.left_speed = 80
+    hm10.right_speed = 90
+    controller.update()  # driving
 
+    hm10.stale = True
     controller.update()
 
     assert driver.brake_calls == 1
+
+
+def test_brake_is_sent_once_while_stopped():
+    controller, hm10, driver = make_controller()
+    hm10.stale = True
+
+    controller.update()  # starts braked, so nothing to send
+    controller.update()
+
+    assert driver.brake_calls == 0
 
 
 def test_telemetry_sent_when_interval_elapsed():

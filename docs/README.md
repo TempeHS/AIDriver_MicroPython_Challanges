@@ -5,7 +5,7 @@ A low-cost, easy-to-assemble differential drive robot, specifically designed for
 **🔗 Quick Links:**
 
 - 🎮 [Web Simulator](https://tempehs.github.io/AIDriver_MicroPython_Challanges/) - Test your code without hardware
-- 💻 [MicroPython Lab](https://lab-micropython.arduino.cc/) - Online MicroPython IDE
+- 🧭 [Flowchart tool](https://tempehs.github.io/Learn-Software-Tools/diagrams/?type=flowchart) - Plan your program as a flowchart
 
 ## Build The Robot
 

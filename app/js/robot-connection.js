@@ -409,7 +409,7 @@ const RobotConnection = {
     if (info.shadowing && info.shadowing.length) {
       DebugPanel.warning(
         `The robot has its own copy of ${info.shadowing.join(", ")}. It replaces the built-in library and may be ` +
-          "out of date: delete it with MicroPython Lab, or use GP4 recovery mode.",
+          "out of date: use GP4 recovery mode to remove it.",
       );
     }
     if (info.has_boot_py) {
@@ -501,7 +501,7 @@ const RobotConnection = {
       message = "The robot stopped answering. Press Stop robot, then try again.";
     } else if (/ENOSPC|Errno 28|OSError: 28/.test(traceback + error.message)) {
       message =
-        "The robot's storage is full. Delete files with MicroPython Lab, or use GP4 recovery mode.";
+        "The robot's storage is full. Use GP4 recovery mode to delete everything except main.py and the logs.";
     } else if (code === "python") {
       message = `The robot reported: ${error.message}`;
       console.error("[RobotConnection] Robot traceback:\n" + traceback);

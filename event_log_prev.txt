@@ -1,0 +1,42 @@
+===== RUN START =====
+t+0.00s : robot start
+t+0.26s : ultrasonic echo pin stuck high
+t+0.26s : Robot holding state for 3.00 second(s)
+t+3.26s : Drive forward at normal speed (R=200, L=200)
+t+3.26s : Robot holding state for 2.00 second(s)
+t+5.26s : Brake applied; motors stopping
+t+5.26s : Robot holding state for 1 second
+t+6.26s : Drive backward at normal speed (R=200, L=200)
+t+6.26s : Robot holding state for 2.00 second(s)
+t+8.26s : Brake applied; motors stopping
+t+8.26s : Robot holding state for 1 second
+t+9.26s : Rotate right on the spot at normal speed (200)
+t+9.26s : Robot holding state for 2.00 second(s)
+t+11.26s : Brake applied; motors stopping
+t+11.26s : Robot holding state for 1 second
+t+12.26s : Rotate left on the spot at normal speed (200)
+t+12.26s : Robot holding state for 2.00 second(s)
+t+14.26s : Brake applied; motors stopping
+t+14.26s : Robot holding state for 1 second
+t+15.51s : ultrasonic echo pin stuck high
+t+15.51s : Robot holding state for 0.50 second(s)
+t+18.51s : ... repeated 4 more times
+t+19.28s : Robot holding state for 3.00 second(s)
+t+22.28s : Drive forward at normal speed (R=200, L=200)
+t+22.28s : Robot holding state for 2.00 second(s)
+t+24.28s : Brake applied; motors stopping
+t+24.28s : Robot holding state for 1 second
+t+25.28s : Drive backward at normal speed (R=200, L=200)
+t+25.28s : Robot holding state for 2.00 second(s)
+t+27.28s : Brake applied; motors stopping
+t+27.28s : Robot holding state for 1 second
+t+28.29s : Rotate right on the spot at normal speed (200)
+t+28.29s : Robot holding state for 2.00 second(s)
+t+30.29s : Brake applied; motors stopping
+t+30.29s : Robot holding state for 1 second
+t+31.29s : Rotate left on the spot at normal speed (200)
+t+31.29s : Robot holding state for 2.00 second(s)
+t+33.29s : Brake applied; motors stopping
+t+33.29s : Robot holding state for 1 second
+t+34.54s : ultrasonic echo pin stuck high
+t+34.54s : Robot holding state for 0.50 second(s)

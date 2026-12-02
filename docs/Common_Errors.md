@@ -147,24 +147,11 @@ ImportError: no module named 'aidriver'
 ```
 
 **What it means:**  
-Python cannot find the `aidriver` library file.
-
-**Likely causes:**
-
-- `aidriver.py` is not in the `lib/` folder on the board.
-- The file is mis-named (e.g. `AiDriver.py`, `aidriver (1).py`).
+Python cannot find the `aidriver` library. The library is built into the AIDriver firmware, so this means the robot doesn't have the AIDriver firmware installed.
 
 **How to fix:**
 
-1. In the Arduino MicroPython Lab file view, make sure there is a `lib` folder.
-2. Inside `lib`, check there is a file named **exactly** `aidriver.py`.
-3. Use:
-
-   ```python
-   from aidriver import AIDriver
-   ```
-
-   at the top of your `main.py`.
+Press **Connect robot**. If it says the firmware is missing or needs updating, give your robot to your teacher to install the AIDriver firmware.
 
 ---
 
@@ -280,7 +267,7 @@ The **Robot** buttons above the code editor (Connect robot, Upload, Upload & Run
 | "Fix the error on line … before uploading." | The simulator found a syntax error. Fix the marked line: the robot would stop at this error. |
 | "The simulator found: …" | These are simulator rules (for example only `aidriver` and `time` imports). Your code may still work on the robot, so you can choose **Upload anyway**. |
 | "The upload didn't save correctly, so your old main.py was kept." | Press **Upload** again. The robot still has its previous program. |
-| "The robot's storage is full." | Delete files you don't need with MicroPython Lab, or use GP4 recovery mode (this deletes everything except `main.py` and the logs). |
+| "The robot's storage is full." | Give the robot to your teacher to run GP4 recovery mode (this deletes everything except `main.py` and the logs). |
 | "The robot was disconnected." | Plug the USB cable back in. The simulator reconnects by itself for 10 seconds; after that, press **Connect robot**. |
 
 ---

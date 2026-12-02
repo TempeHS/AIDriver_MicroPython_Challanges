@@ -135,9 +135,9 @@
     <table class="kv">
       <tr><th>Robot</th><td>One working AIDriver robot flashed with the firmware above, battery pack charged.</td></tr>
       <tr><th>Computer</th><td>Chrome or Edge on a computer, simulator open, USB data cable.</td></tr>
-      <tr><th>Other</th><td>MicroPython Lab (CT-B03, CT-R01, CT-R02); a jumper wire (GP4 to GND); a box or block to stand the robot on so its wheels spin freely; a wall or flat board; a tape measure; a timer.</td></tr>
+      <tr><th>Other</th><td>A jumper wire (GP4 to GND); a box or block to stand the robot on so its wheels spin freely; a wall or flat board; a tape measure; a timer.</td></tr>
       <tr><th>Space</th><td>At least 2 m × 2 m of floor with a wall or board on one side; a walled area for CT-L01 if possible.</td></tr>
-      <tr><th>Test programs</th><td>Appendix A (P1–P16). Paste each one into the simulator’s code editor when a step names it.</td></tr>
+      <tr><th>Test programs</th><td>Appendix A (P1–P19). Paste each one into the simulator’s code editor when a step names it.</td></tr>
     </table>
 
     <h3>Test set-ups</h3>
@@ -184,8 +184,8 @@
       <tr>
         <td>CT-B03</td>
         <td>Missing main.py is recreated<br /><span class="tag usb">USB</span></td>
-        <td><ol><li>In MicroPython Lab, delete <code>main.py</code> from the robot.</li><li>Unplug, wait 3 s, plug back in, open the robot’s files again.</li></ol></td>
-        <td><code>main.py</code> is back and contains the default hardware test (starts with <code>from aidriver import AIDriver, hold_state</code>).</td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P17</strong> (it deletes <code>main.py</code>, which is P17 itself).</li><li>Unplug, wait 3 s, plug back in and wait 10 s.</li><li>Press <strong>Connect robot</strong>, then <strong>Logs</strong>.</li><li><strong>Upload &amp; Run</strong> <strong>P19</strong>.</li></ol></td>
+        <td>P17 prints <code>[Robot] files: […]</code> with no <code>main.py</code> in the list. After plugging back in, <strong>This run</strong> shows the default hardware test running (its drive and distance lines). P19 lists <code>main.py</code>.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
@@ -375,15 +375,15 @@
       <tr>
         <td>CT-R01</td>
         <td>Recovery wipes everything except main.py and the logs <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
-        <td><ol><li>In MicroPython Lab save: <code>boot.py</code> (containing <code>print('my boot')</code>), <code>aidriver.py</code> (any text), <code>notes.txt</code>, and <code>lib/test.py</code>. Change <code>main.py</code> to <code>print('student code')</code>.</li><li>Unplug. Connect GP4 to GND. Plug in and wait 5 s.</li><li>Unplug, remove the wire, plug in, and look at the robot’s files.</li></ol></td>
-        <td>Only <code>main.py</code> and <code>event_log.txt</code> are left (<code>event_log_prev.txt</code> may also be there). <code>main.py</code> is the default hardware test again. <strong>Connect robot</strong> shows no “own copy of aidriver.py” warning.</td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P18</strong>. It saves <code>boot.py</code>, <code>aidriver.py</code>, <code>notes.txt</code> and <code>lib/test.py</code>.</li><li>Unplug. Connect GP4 to GND. Plug in and wait 5 s.</li><li>Unplug, remove the wire, plug in and wait 10 s.</li><li>Press <strong>Connect robot</strong>, then <strong>Logs</strong>.</li><li><strong>Upload &amp; Run</strong> <strong>P19</strong>.</li></ol></td>
+        <td>P18 prints a file list that includes <code>boot.py</code>, <code>aidriver.py</code>, <code>notes.txt</code> and <code>lib</code>. After recovery, <strong>Connect robot</strong> shows no “own copy of aidriver.py” warning and no boot.py note, and <strong>This run</strong> shows the default hardware test running (<code>main.py</code> was reset). P19 lists only <code>main.py</code> and <code>event_log.txt</code> (<code>event_log_prev.txt</code> may also be there) and prints <code>[Robot] no lib folder</code>.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
       <tr>
         <td>CT-R02</td>
         <td>Normal start keeps student files <span class="crit">Critical</span><br /><span class="tag usb">USB</span></td>
-        <td><ol><li>Save <code>notes.txt</code> and <code>lib/test.py</code> again and change <code>main.py</code> to <code>print('student code')</code>.</li><li>Unplug and plug in <strong>without</strong> the GP4 wire.</li></ol></td>
-        <td>All the files are still there and <code>main.py</code> still prints <code>student code</code>.</td>
+        <td><ol><li><strong>Upload &amp; Run</strong> <strong>P18</strong> again.</li><li>Unplug and plug in <strong>without</strong> the GP4 wire.</li><li>Press <strong>Connect robot</strong>, then <strong>Upload &amp; Run</strong> <strong>P19</strong>.</li></ol></td>
+        <td><strong>Connect robot</strong> shows the “own copy of aidriver.py” warning and the boot.py note (the files are still there). P19 lists <code>boot.py</code>, <code>aidriver.py</code>, <code>notes.txt</code> and <code>lib</code>, and prints <code>[Robot] lib: ['test.py']</code>. Finish by running GP4 recovery again (CT-R01 steps 2–3) so the robot is clean.</td>
         <td>☐ Pass<br />☐ Fail</td><td></td>
       </tr>
     </table>
@@ -568,6 +568,37 @@ while distance == -1 or distance &gt; 250:
     distance = my_robot.read_distance()
 my_robot.brake()
 print("stopped at", distance)</pre>
+
+    <h3>P17 – Delete main.py (CT-B03)</h3>
+<pre>import os
+
+os.remove("main.py")
+print("files:", os.listdir("/"))</pre>
+
+    <h3>P18 – Make student files (CT-R01, CT-R02)</h3>
+<pre>import os
+
+for name, text in (("boot.py", "print('my boot')\n"),
+                   ("aidriver.py", "# test copy\n"),
+                   ("notes.txt", "notes\n")):
+    with open(name, "w") as f:
+        f.write(text)
+try:
+    os.mkdir("lib")
+except OSError:
+    pass   # lib already exists
+with open("lib/test.py", "w") as f:
+    f.write("x = 1\n")
+print("files:", os.listdir("/"))</pre>
+
+    <h3>P19 – List the robot’s files (CT-B03, CT-R01, CT-R02)</h3>
+<pre>import os
+
+print("files:", os.listdir("/"))
+try:
+    print("lib:", os.listdir("/lib"))
+except OSError:
+    print("no lib folder")</pre>
 
     <h2>Appendix B. References</h2>
     <ul>
