@@ -423,3 +423,28 @@ def test_long_hold_state_saves_the_log_and_keeps_its_length(fresh):
 
     assert saved == [True]
     assert fresh.slept == [pytest.approx(0.92), 0.1]
+
+
+def test_startup_flash_blinks_5_times_and_restores_the_pin(fresh):
+    class FakePin:
+        def __init__(self):
+            self.v = 1
+            self.ons = 0
+
+        def value(self, v=None):
+            if v is None:
+                return self.v
+            self.v = v
+
+        def on(self):
+            self.v = 1
+            self.ons += 1
+
+        def off(self):
+            self.v = 0
+
+    pin = FakePin()
+    fresh.m._startup_flash(pin)
+
+    assert pin.ons == 5
+    assert pin.v == 1

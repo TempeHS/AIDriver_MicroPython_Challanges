@@ -156,6 +156,7 @@ _STATUS_LED_PIN = 25
 _STATUS_LED = None  # Set up in AIDriver.__init__()
 _HEARTBEAT_TIMER = None
 _HEARTBEAT_MS = 1000  # one blink a second
+_STARTUP_FLASHES = 5
 
 
 # Internal state for non-blocking heartbeat timing (legacy, kept for compatibility)
@@ -259,6 +260,25 @@ def _start_heartbeat(period_ms=_HEARTBEAT_MS):
         _d("Heartbeat started")
     except Exception as exc:
         _d("Failed to start heartbeat:", exc)
+
+
+def _startup_flash(pin):
+    """Flash the LED on pin (the board's GP13 LED) 5 times, then put the
+    pin back as it was.
+
+    GP13 is the left motor direction pin. The motors are braked at this
+    point, so changing it cannot move the wheel.
+    """
+    try:
+        was = pin.value()
+        for _ in range(_STARTUP_FLASHES):
+            pin.on()
+            sleep_ms(100)
+            pin.off()
+            sleep_ms(100)
+        pin.value(was)
+    except Exception:
+        pass
 
 
 def heartbeat(period_ms=_HEARTBEAT_MS):
@@ -805,6 +825,9 @@ class AIDriver:
 
         # Blink the onboard LED; it stops if the firmware freezes
         _start_heartbeat()
+
+        # 5 flashes on the GP13 LED = the robot is set up and ready
+        _startup_flash(self.motor_left._pin_direction)
 
     def read_distance(self):
         """
