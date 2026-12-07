@@ -9,9 +9,9 @@ Dependencies: machine, time modules (built into MicroPython)
 """
 
 # Shown by the simulator's Robot toolbar when it connects
-__version__ = "2026.12.01"
+__version__ = "2026.12.07"
 
-from machine import Pin, PWM, time_pulse_us
+from machine import Pin, PWM, Timer, time_pulse_us
 from time import sleep_us, sleep_ms, sleep as _sleep, ticks_ms, ticks_diff
 
 try:
@@ -98,6 +98,9 @@ _STOPPED_SPEED_MAX = 80
 # hold_state() longer than this is probably milliseconds by mistake
 _HOLD_WARN_SECONDS = 30
 
+# hold_state() at least this long saves the event log to flash while it waits
+_HOLD_FLUSH_SECONDS = 0.5
+
 # Warnings already shown this run (each is printed once, like the simulator)
 _warnings_shown = set()
 
@@ -147,10 +150,12 @@ def _program_ended():
 
 # Onboard status LED – use GPIO 25 (Raspberry Pi Pico onboard LED).
 # GPIO 13 cannot be used here because it is the left-motor direction pin.
-# Using PWM for heartbeat - runs entirely in hardware with zero CPU impact.
+# A timer toggles it, so it only blinks while MicroPython is running: if the
+# firmware freezes, the LED stops blinking.
 _STATUS_LED_PIN = 25
-_STATUS_LED_PWM = None  # Initialized lazily in AIDriver.__init__()
-_LED_MIN_FREQ = 8  # RP2040 minimum PWM frequency is ~7.5 Hz
+_STATUS_LED = None  # Set up in AIDriver.__init__()
+_HEARTBEAT_TIMER = None
+_HEARTBEAT_MS = 1000  # one blink a second
 
 
 # Internal state for non-blocking heartbeat timing (legacy, kept for compatibility)
@@ -234,48 +239,40 @@ def _ultrasonic_warn_clear():
     _ultrasonic_warned = None
 
 
-def _start_pwm_heartbeat():
-    """Start PWM-based heartbeat on the onboard LED.
+def _toggle_status_led(timer):
+    _STATUS_LED.toggle()
 
-    Uses hardware PWM at ~1Hz with 50% duty cycle - runs entirely in
-    hardware with zero CPU interrupts or blocking.
-    """
-    global _STATUS_LED_PWM
-    if _STATUS_LED_PWM is not None:
-        return  # Already running
 
+def _start_heartbeat(period_ms=_HEARTBEAT_MS):
+    """Blink the onboard LED once every period_ms using a timer."""
+    global _STATUS_LED, _HEARTBEAT_TIMER
     try:
-        _STATUS_LED_PWM = PWM(Pin(_STATUS_LED_PIN))
-        _STATUS_LED_PWM.freq(_LED_MIN_FREQ)
-        _STATUS_LED_PWM.duty_u16(32768)  # 50% duty cycle
-        _d("PWM heartbeat started (8Hz, hardware-driven)")
+        if _STATUS_LED is None:
+            _STATUS_LED = Pin(_STATUS_LED_PIN, Pin.OUT)
+        if _HEARTBEAT_TIMER is None:
+            _HEARTBEAT_TIMER = Timer()
+        _HEARTBEAT_TIMER.init(
+            period=max(1, period_ms // 2),
+            mode=Timer.PERIODIC,
+            callback=_toggle_status_led,
+        )
+        _d("Heartbeat started")
     except Exception as exc:
-        _d("Failed to start PWM heartbeat:", exc)
-        _STATUS_LED_PWM = None
+        _d("Failed to start heartbeat:", exc)
 
 
-def heartbeat(period_ms=1000):
-    """Adjust the PWM heartbeat frequency.
+def heartbeat(period_ms=_HEARTBEAT_MS):
+    """Change how fast the onboard LED blinks.
 
-    With PWM-based heartbeat, this adjusts the blink rate.
-    The LED blinks automatically in hardware - no need to call this
-    from a loop. Use it only if you want to change the blink speed.
-
-    The RP2040's PWM cannot run slower than about 8 Hz, so periods longer
-    than 125 ms all give the slowest (8 Hz) blink.
+    The LED blinks by itself once AIDriver is created - there is no need to
+    call this from a loop.
 
     Args:
         period_ms: Blink period in milliseconds (default 1000)
     """
-    if _STATUS_LED_PWM is None:
+    if _HEARTBEAT_TIMER is None:
         return
-
-    try:
-        # Convert period to frequency (Hz); 8 Hz is the RP2040 minimum
-        freq = max(_LED_MIN_FREQ, 1000 // max(1, period_ms))
-        _STATUS_LED_PWM.freq(freq)
-    except Exception:
-        pass
+    _start_heartbeat(period_ms)
 
 
 def _explain_error(exc):
@@ -392,14 +389,25 @@ def hold_state(seconds):
             pass
 
     _d("hold_state:", seconds_float, "second(s)")
+
+    # The robot is only waiting, so this is a good moment to save the event
+    # log to flash. The time the write takes comes off the pause.
+    if seconds_float >= _HOLD_FLUSH_SECONDS and eventlog is not None:
+        start = ticks_ms()
+        try:
+            eventlog.flush_buffer()
+        except Exception:
+            pass
+        seconds_float = max(0, seconds_float - ticks_diff(ticks_ms(), start) / 1000)
+
     _sleep(seconds_float)
 
 
 def _led_heartbeat_ok():
-    """Legacy function - heartbeat is now automatic via PWM.
+    """Legacy function - the heartbeat is now automatic.
 
-    The onboard LED now blinks automatically using hardware PWM when
-    AIDriver is instantiated. This function is kept for compatibility
+    The onboard LED blinks by itself (from a timer) once AIDriver is
+    created. This function is kept for compatibility
     but does nothing.
     """
     pass
@@ -795,9 +803,8 @@ class AIDriver:
         # Let the firmware brake this robot when main.py ends
         _robots.append(self)
 
-        # Start PWM-based heartbeat - runs entirely in hardware
-        # with zero CPU interrupts or impact on motor control.
-        _start_pwm_heartbeat()
+        # Blink the onboard LED; it stops if the firmware freezes
+        _start_heartbeat()
 
     def read_distance(self):
         """
@@ -831,8 +838,8 @@ class AIDriver:
     def service(self):
         """Run background housekeeping tasks for the robot.
 
-        Currently this just advances the onboard LED heartbeat in a
-        non-blocking way when ``self._heartbeat_enabled`` is True. It is
+        Currently this just restarts the onboard LED heartbeat when
+        ``self._heartbeat_enabled`` is True. It is
         safe to call frequently from a main loop and is optional for
         simple student programs.
         """

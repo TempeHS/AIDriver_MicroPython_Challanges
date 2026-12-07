@@ -105,6 +105,24 @@ def _install_machine_stub():
             self.buffer = self.buffer[1:]
             return byte
 
+    class Timer:
+        PERIODIC = 1
+        ONE_SHOT = 0
+
+        def __init__(self, *args, **kwargs):
+            self.period = None
+            self.callback = None
+            if kwargs:
+                self.init(**kwargs)
+
+        def init(self, period=None, mode=None, callback=None, **kwargs):
+            self.period = period
+            self.mode = mode
+            self.callback = callback
+
+        def deinit(self):
+            self.callback = None
+
     def time_pulse_us(pin, level, timeout=0):
         # Return a fixed duration for deterministic tests.
         return 1000
@@ -112,6 +130,7 @@ def _install_machine_stub():
     module.Pin = Pin
     module.PWM = PWM
     module.UART = UART
+    module.Timer = Timer
     module.time_pulse_us = time_pulse_us
 
     sys.modules["machine"] = module

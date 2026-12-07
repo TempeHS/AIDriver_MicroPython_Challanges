@@ -11,11 +11,11 @@ A low-cost, easy-to-assemble differential drive robot, specifically designed for
 
 ### Components
 
-All components can be purchased from [AliExpress](https://www.aliexpress.com/) and the chassis manufactured using a 3D Printer and Laser cutter.
+Most components can be purchased from [AliExpress](https://www.aliexpress.com/) (the ultrasonic sensor is from [Core Electronics](https://core-electronics.com.au/)) and the chassis manufactured using a 3D Printer and Laser cutter.
 
 1. [Laser cut chassis](manufacturing_files/LC_Faculty_AIDriverGluelessv2_PP.pdf) using [(3mm Ply)](https://www.bunnings.com.au/2440-x-1220mm-3mm-plywood-pine-premium-bc-grade_p0340267)
 2. [3D Printed components](docs/manufacturing_files)
-3. [Ultrasonic Sensor](https://www.aliexpress.com/item/1005005636789307.html)
+3. [RCWL-1601 Ultrasonic Sensor](https://core-electronics.com.au/33v-ultrasonic-distance-sensor.html) (3.3 V, HC-SR04 compatible). Don't use a 5 V HC-SR04: its ECHO signal is too high a voltage for the RP2040's pins.
 4. [RP2040 Uno Development Board](https://www.aliexpress.com/item/1005009315359179.html)
 5. [Omni Wheel](https://www.aliexpress.com/item/32954940078.html)
 6. [L298NH Motor Shield](https://www.aliexpress.com/item/32801279582.html)

@@ -40,7 +40,7 @@ const RobotConnection = {
     "GP4 recovery mode may fix this: see 'Recovery Mode' in Build_Custom_MicroPython_Firmware.md.)",
   // The AIDriver firmware published under Downloads: aidriver.__version__ in
   // project/lib/aidriver.py. Robots with no or older firmware are sent to their teacher.
-  FIRMWARE_VERSION: "2026.12.01",
+  FIRMWARE_VERSION: "2026.12.07",
   TEACHER_FIRMWARE_HINT:
     "Teachers: hold the robot's BOOTSEL button while plugging it in, then copy Downloads → AIDriver Custom " +
     "Firmware (AI_Driver_RP2040.uf2) onto the drive that appears. See 'Flashing the Firmware' in " +

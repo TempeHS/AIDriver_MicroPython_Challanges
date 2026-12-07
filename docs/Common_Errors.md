@@ -231,14 +231,17 @@ The robot prints each of these once per run (the simulator shows the same ones):
 
 **Likely causes:**
 
-- Sensor is too close (< 20 mm) or too far (> 2000 mm) from any object.
-- Sensor is pointing into open space. The robot prints `No echo – nothing in range?`.
-- Wiring issue on TRIG/ECHO pins. The robot prints `Echo pin stuck HIGH – check wiring` (only after several readings in a row, so a single long echo is not mistaken for a wiring fault).
+- Sensor is too close (< 20 mm) or too far (> 2000 mm) from any object. The robot prints `Out of range (…mm)`.
+- Sensor is pointing into open space, or at something soft or angled that doesn't reflect sound back. The robot prints `No echo – nothing in range?`.
+- The sensor isn't answering: VCC, GND or TRIG is loose or on the wrong pin. The robot prints `Sensor error – check wiring`.
+- ECHO is wired wrong or the sensor is faulty. The robot prints `Echo pin stuck HIGH – check wiring`.
+
+Each `read_distance()` pings up to three times and ignores a single bad echo, so one missed echo doesn't give `-1`. If you get `-1` every time, something is really wrong.
 
 **How to fix:**
 
-1. Place an object 10–50 cm in front of the sensor.
-2. Check the wiring matches the assembly instructions.
+1. Place a flat, hard object (a wall or a book) 10–50 cm in front of the sensor, facing it straight on.
+2. Check the wiring matches the [assembly instructions](Assembly_Instructions.md#step-7): VCC to 3.3V, TRIG to 6, ECHO to 7, GND to GND.
 3. Turn on AIDriver debug and watch the messages:
 
    ```python

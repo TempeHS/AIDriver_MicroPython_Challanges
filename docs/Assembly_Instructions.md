@@ -59,6 +59,18 @@
 
 ![Ultrasonic sensor visual](images/connect_ultrasonic.png "Ultrasonic sensor visual")
 
+The robot uses an **RCWL-1601** ultrasonic sensor. It has the same four pins as the HC-SR04 in the picture, but connect its **VCC to 3.3V, not 5V**:
+
+| Sensor pin | Board pin |
+| ---------- | --------- |
+| VCC        | 3.3V      |
+| TRIG       | 6         |
+| ECHO       | 7         |
+| GND        | GND       |
+
+> [!Caution]
+> The RP2040's pins only take 3.3 V. Powered from 3.3V, the RCWL-1601's ECHO signal is safe for the board. Powered from 5V (or if you use a 5 V HC-SR04), ECHO sends 5 V into pin 7 and can damage the board.
+
 ## Step 8 - Test the Hardware
 
 Upload the hardware test program to your robot as `main.py`, then run it. If you can't use the simulator, see [Upload from Arduino MicroPython Lab](#upload-from-arduino-micropython-lab) at the bottom of this page.

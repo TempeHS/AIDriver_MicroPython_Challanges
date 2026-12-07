@@ -30,7 +30,11 @@ def ev(tmp_path, monkeypatch):
     )
     module._start_ticks = 0  # noqa: SLF001
     module.clock = clock
-    module.read = lambda: (tmp_path / "event_log.txt").read_text()
+    def read():
+        module.flush_buffer()  # lines still waiting in RAM
+        return (tmp_path / "event_log.txt").read_text()
+
+    module.read = read
     yield module
     sys.modules.pop("eventlog", None)
 
@@ -226,3 +230,52 @@ def test_half_finished_pair_is_written_not_summarised(ev):
         ev.log_event(msg)
 
     assert events(ev.read())[1:] == ["Rotate", "Warning", "Rotate", "Drive"]
+
+
+def _count_opens(monkeypatch):
+    import builtins
+
+    opened = []
+    real_open = builtins.open
+    monkeypatch.setattr(
+        builtins, "open", lambda *a, **k: opened.append(a) or real_open(*a, **k)
+    )
+    return opened
+
+
+def test_lines_are_written_to_flash_together(ev, monkeypatch):
+    ev.log_event("start")  # first event: rotates and writes straight away
+    opened = _count_opens(monkeypatch)
+
+    for i in range(10):  # 10 different commands within 0.5 s
+        ev.clock.now += 50
+        ev.log_event("Drive forward at speed {}".format(i))
+
+    assert opened == []  # all still waiting in RAM
+    ev.clock.now += 600  # a second after the last write
+    ev.log_event("Brake")
+
+    assert len(opened) == 1
+    assert events(ev.read())[1:] == ["start"] + [
+        "Drive forward at speed {}".format(i) for i in range(10)
+    ] + ["Brake"]
+
+
+def test_waiting_lines_are_written_once_enough_build_up(ev, monkeypatch):
+    ev.log_event("start")
+    opened = _count_opens(monkeypatch)
+
+    for i in range(20):  # ~1.1 KB with no time passing
+        ev.log_event("Unique event number {} with some padding text".format(i))
+
+    assert len(opened) == 1
+
+
+def test_flush_writes_waiting_lines(ev, tmp_path):
+    ev.log_event("start")
+    ev.log_event("Drive forward")
+    assert "Drive forward" not in (tmp_path / "event_log.txt").read_text()
+
+    ev.flush()  # the firmware calls this when main.py ends
+
+    assert "Drive forward" in (tmp_path / "event_log.txt").read_text()

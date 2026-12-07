@@ -47,7 +47,7 @@ Note: this factory is not currently registered with Skulpt, and `Validator` only
 ## Known Deviations
 
 - **Real-time guarantees:** JavaScript timers are best-effort; long-running tabs may throttle `hold_state` sleeps compared to deterministic firmware delays.
-- **Sensor latency:** The simulator returns instantaneous ultrasonic values. Physical hardware introduces sensor settling time, so guide learners to debounce readings when deploying.
+- **Sensor latency:** The simulator returns instantaneous ultrasonic values. On the robot (RCWL-1601 sensor), pings are at least 60 ms apart and `read_distance()` takes one to three of them: a reading close to one returned in the last 250 ms is trusted after one ping, and a new distance needs two pings that agree (within 30 mm) or the middle of three. It returns `-1` only after two misses in a row, so readings are already filtered and a loop gets roughly 5–15 readings a second.
 - **Unsupported peripherals:** Only modules used by the curriculum are stubbed. Adding I²C, SPI, or NeoPixel support requires extending both the JavaScript module and the browser engine.
 - **Event log:** only the robot writes `event_log.txt` to flash. Code that logs many actions per second (e.g. `drive_forward` + `hold_state(0.1)` in `while True`) is harmless in the simulator; on the robot `eventlog.py` collapses repeats and caps each file at 32 KB so the flash cannot fill up. Firmware before 2026.12.01 did neither.
 - **Step mode timing:** Each stepped line advances the robot by `stepLineTime` (default 0.02 s) rather than its real execution time.

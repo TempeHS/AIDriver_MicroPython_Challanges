@@ -55,7 +55,7 @@ flowchart TD
 Extend your code from Challenge 2 to use the ultrasonic sensor to determine whether the robot needs to reverse in order to position itself 1000mm away from the object it started next to. The robot should measure its distance, then reverse as needed until it is 1000mm from the starting object.
 
 > [!important]
-> The ultrasonic sensor will return `-1` if it is too close (less than 20mm) or too far (more that 2000mm) or in an error state.
+> The ultrasonic sensor will return `-1` if it is too close (less than 20mm) or too far (more than 2000mm) or in an error state.
 
 ```python
 from aidriver import AIDriver, hold_state

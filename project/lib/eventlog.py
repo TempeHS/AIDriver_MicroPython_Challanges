@@ -21,6 +21,12 @@ Protecting the flash:
       ``_REPEAT_SUMMARY_MS`` while it continues.
     * Each log file is capped at ``_MAX_LOG_BYTES``. When the cap is reached
       a final note is written and nothing more is logged until the next run.
+    * Lines are kept in RAM and written to flash together, at most once
+      every ``_FLUSH_MS`` (or when ``_FLUSH_BYTES`` are waiting). Each flash
+      write blocks the program (and USB) for ~60-120 ms whatever its size,
+      so writing every line on its own slowed a loop of varying commands to
+      ~15 commands a second. ``flush()`` (run when main.py ends) and long
+      ``hold_state`` pauses write what is waiting.
 """
 
 import time
@@ -42,10 +48,17 @@ _FULL_NOTE = "===== LOG FULL: later events not recorded =====\n"
 # While a repeat is going on, write a summary at least this often (ms).
 _REPEAT_SUMMARY_MS = 5000
 
+# Lines waiting in RAM are written to flash after this long, or this much.
+_FLUSH_MS = 1000
+_FLUSH_BYTES = 1024
+
 _start_ticks = time.ticks_ms()
 _initialized = False
-_bytes_written = 0
+_bytes_written = 0  # bytes in the file, including lines still in RAM
 _full = False
+_pending = []  # lines not yet written to flash
+_pending_bytes = 0
+_last_flush_ticks = 0
 
 # Repeat collapsing state
 _recent = []  # last two events received (written or not)
@@ -60,7 +73,7 @@ _repeat_note = None  # latest sensor reading seen during the repeat
 def _reset_state():
     """Forget repeat tracking and size accounting (start of a new file)."""
     global _bytes_written, _full, _recent, _repeat_period, _repeat_count
-    global _lines_since_summary, _repeat_note
+    global _lines_since_summary, _repeat_note, _pending, _pending_bytes
     _bytes_written = 0
     _full = False
     _recent = []
@@ -68,11 +81,17 @@ def _reset_state():
     _repeat_count = 0
     _lines_since_summary = 0
     _repeat_note = None
+    _pending = []
+    _pending_bytes = 0
 
 
 def _write(text):
-    """Append text to the log, respecting the size cap. Never raises."""
-    global _bytes_written, _full
+    """Add text to the log, respecting the size cap. Never raises.
+
+    The text waits in RAM and is written to flash with the lines around it
+    (see flush_buffer).
+    """
+    global _bytes_written, _full, _pending_bytes
     if _full:
         return
     size = len(text.encode())
@@ -80,10 +99,29 @@ def _write(text):
         text = _FULL_NOTE
         size = len(text)
         _full = True
+    _pending.append(text)
+    _pending_bytes += size
+    _bytes_written += size
+    if (
+        _full
+        or _pending_bytes >= _FLUSH_BYTES
+        or time.ticks_diff(time.ticks_ms(), _last_flush_ticks) >= _FLUSH_MS
+    ):
+        flush_buffer()
+
+
+def flush_buffer():
+    """Write the lines waiting in RAM to flash, in one write. Never raises."""
+    global _pending, _pending_bytes, _last_flush_ticks
+    _last_flush_ticks = time.ticks_ms()
+    if not _pending:
+        return
+    text = "".join(_pending)
+    _pending = []
+    _pending_bytes = 0
     try:
         with open(_LOG_PATH, "a") as f:
             f.write(text)
-        _bytes_written += size
     except Exception:
         pass
 
@@ -184,7 +222,8 @@ def _flush_repeat():
 
 
 def flush():
-    """Write the summary of a repeat that is still going on.
+    """Write the summary of a repeat that is still going on, then save
+    everything waiting in RAM to flash.
 
     Called when the program ends so the log shows how long the last loop
     ran for.
@@ -193,6 +232,7 @@ def flush():
     if _repeat_count:
         _flush_repeat()
     _repeat_period = 0
+    flush_buffer()
 
 
 def log_reading(message):
@@ -251,6 +291,7 @@ def log_separator():
     _lines_since_summary = 0
     _start_ticks = time.ticks_ms()
     _write("\n===== SEPARATOR =====\nt+0.00s : timing reset\n")
+    flush_buffer()
 
 
 def log_event(message):

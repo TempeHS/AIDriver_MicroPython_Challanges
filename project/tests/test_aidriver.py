@@ -349,10 +349,19 @@ def test_hold_state_normal_values_do_not_warn(fresh, capsys):
     assert "[AIDriver] hold_state" not in capsys.readouterr().out
 
 
-def test_heartbeat_never_asks_for_less_than_8_hz(fresh):
-    fresh.m.heartbeat(1000)
+def test_heartbeat_blinks_the_led_from_a_timer(fresh):
+    fresh.m._start_heartbeat()
+    timer = fresh.m._HEARTBEAT_TIMER
+    led = fresh.m._STATUS_LED
 
-    assert fresh.m._STATUS_LED_PWM.frequency == 8
+    assert led.id == 25
+    assert timer.period == 500  # toggle twice a second = 1 Hz blink
+    before = led.value()
+    timer.callback(timer)
+    assert led.value() != before
+
+    fresh.m.heartbeat(200)
+    assert timer.period == 100
 
 
 def test_long_echo_means_nothing_in_range_not_wiring(fresh, capsys):
@@ -399,3 +408,18 @@ def test_creating_a_robot_prints_nothing_without_debug(fresh, capsys):
     fresh.m.AIDriver()
 
     assert capsys.readouterr().out == ""
+
+
+def test_long_hold_state_saves_the_log_and_keeps_its_length(fresh):
+    saved = []
+
+    def flush_buffer():
+        saved.append(True)
+        fresh.clock["ms"] += 80  # the flash write takes 80 ms
+
+    fresh.m.eventlog.flush_buffer = flush_buffer
+    fresh.m.hold_state(1)
+    fresh.m.hold_state(0.1)  # too short to bother
+
+    assert saved == [True]
+    assert fresh.slept == [pytest.approx(0.92), 0.1]
