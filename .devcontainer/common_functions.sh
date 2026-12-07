@@ -22,6 +22,7 @@ export MODULES_DIR="$MICROPYTHON_DIR/ports/rp2/modules"
 export BUILD_DIR="$MICROPYTHON_DIR/ports/rp2"
 export BOOT_PY_REL="ports/rp2/modules/_boot.py"
 export MAIN_C_REL="ports/rp2/main.c"
+export MPCONFIGPORT_REL="ports/rp2/mpconfigport.h"
 export FIRMWARE_DEST="$PROJECT_BASE/_Firmware/AI_Driver_RP2040.uf2"
 
 # Custom module files to copy to frozen modules (centralized list)
@@ -306,6 +307,22 @@ patch_main_c() {
         return 1
     fi
     log_success "✅ Patched main.c to stop the motors when main.py ends"
+
+    # Deep recursion stops with RuntimeError when less than this much C stack
+    # is left. Stock is 256 bytes, but USB and timer callbacks run at that
+    # depth and need more, so they overflowed the 8 KB stack into the heap
+    # and froze the robot.
+    local mpconfig="$MICROPYTHON_DIR/$MPCONFIGPORT_REL"
+    if ! git -C "$MICROPYTHON_DIR" show "HEAD:$MPCONFIGPORT_REL" > "$mpconfig"; then
+        log_error "❌ Could not read stock mpconfigport.h from MicroPython git"
+        return 1
+    fi
+    sed -i 's|^#define MICROPY_STACK_CHECK_MARGIN[[:space:]]*(256)|#define MICROPY_STACK_CHECK_MARGIN              (2048) // AIDriver: room for USB/timer callbacks|' "$mpconfig"
+    if [ "$(grep -c 'MICROPY_STACK_CHECK_MARGIN.*(2048)' "$mpconfig")" != "1" ]; then
+        log_error "❌ Could not patch $MPCONFIGPORT_REL: MICROPY_STACK_CHECK_MARGIN has changed in this MicroPython version"
+        return 1
+    fi
+    log_success "✅ Patched mpconfigport.h: larger stack check margin"
 }
 
 # Trap function for cleanup on script exit

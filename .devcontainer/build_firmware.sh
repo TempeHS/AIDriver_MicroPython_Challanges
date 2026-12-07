@@ -98,7 +98,7 @@ update_micropython() {
         
         # Discard the patched _boot.py and main.c from a previous build so
         # they cannot block the pull; both are regenerated after the update.
-        git checkout -- "$BOOT_PY_REL" "$MAIN_C_REL"
+        git checkout -- "$BOOT_PY_REL" "$MAIN_C_REL" "$MPCONFIGPORT_REL"
         
         # Store current state for potential rollback
         local current_commit=$(git rev-parse HEAD)
