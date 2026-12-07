@@ -456,6 +456,8 @@ class UltrasonicSensor:
             trig_pin: GPIO pin for trigger signal.
             echo_pin: GPIO pin for echo signal.
         """
+        self._trig_id = trig_pin  # kept for the swapped-wires check
+        self._echo_id = echo_pin
         self.trig_pin = Pin(trig_pin, Pin.OUT)
         # Pull-down so a weak or floating ECHO line reads LOW, not noise
         self.echo_pin = Pin(echo_pin, Pin.IN, Pin.PULL_DOWN)
@@ -507,6 +509,37 @@ class UltrasonicSensor:
         except OSError as exc:
             self._last_error = exc
             return self._OS_ERROR
+
+    def _wires_swapped(self):
+        """Send one ping with TRIG and ECHO the other way round and return
+        True if the sensor answers, meaning the two wires are swapped.
+
+        Only called after the sensor gave no answer at all, so its ECHO
+        output (if wired as expected) is LOW like the trigger we start with,
+        and it is only driven against for the 20 us trigger pulse."""
+        if self._last_ping_ms is not None:
+            wait = _TRIGGER_GAP_MS - ticks_diff(ticks_ms(), self._last_ping_ms)
+            if wait > 0:
+                sleep_ms(wait)
+        trig, echo = self.echo_pin, self.trig_pin
+        try:
+            echo.init(Pin.IN, Pin.PULL_DOWN)
+            trig.init(Pin.OUT, value=0)
+            sleep_us(5)
+            if echo.value() != 0:
+                return False  # can't tell: the line is already high
+            trig.on()
+            sleep_us(_TRIGGER_PULSE_US)
+            trig.off()
+            self._last_ping_ms = ticks_ms()
+            # A pulse, even one too long to time (-1), means it answered
+            return time_pulse_us(echo, 1, self.timeout_us) != self._NO_ANSWER
+        except OSError:
+            return False
+        finally:
+            # Put both pins back as they were
+            self.echo_pin.init(Pin.IN, Pin.PULL_DOWN)
+            self.trig_pin.init(Pin.OUT, value=0)
 
     def read_distance_mm(self):
         """
@@ -596,9 +629,19 @@ class UltrasonicSensor:
                 "Out of range ({}mm)".format(int(out_of_range_mm)),
                 "ultrasonic out of range: {} mm".format(int(out_of_range_mm)),
             )
+        elif failure == self._NO_ANSWER and self._wires_swapped():
+            _ultrasonic_warn_inline(
+                "TRIG and ECHO wires swapped – swap Pin {} & {}".format(
+                    self._trig_id, self._echo_id
+                ),
+                "ultrasonic TRIG/ECHO wires swapped (GP{}/GP{})".format(
+                    self._trig_id, self._echo_id
+                ),
+            )
         else:
             _ultrasonic_warn_inline(
-                "Sensor error – check wiring", "ultrasonic timeout or invalid echo"
+                "Sensor not answering – check wiring & power",
+                "ultrasonic: no answer (check wiring and power)",
             )
         return -1
 

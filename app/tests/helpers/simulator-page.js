@@ -7,10 +7,14 @@
 const fs = require("fs");
 const path = require("path");
 
-const SIMULATOR_BODY = fs
-  .readFileSync(path.join(__dirname, "..", "..", "simulator.html"), "utf8")
-  .match(/<body[^>]*>([\s\S]*)<\/body>/i)[1]
-  .replace(/<script\b[\s\S]*?<\/script>/gi, "");
+// Parse the page (jsdom's DOMParser) and drop <script> elements as nodes,
+// rather than stripping them with a regex.
+const SIMULATOR_BODY = (() => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "..", "simulator.html"), "utf8");
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script").forEach((script) => script.remove());
+  return doc.body.innerHTML;
+})();
 
 // Minimal in-memory stand-in for the ACE editor (a CDN global in the browser)
 function createFakeAce() {

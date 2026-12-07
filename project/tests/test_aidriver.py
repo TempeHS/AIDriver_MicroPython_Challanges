@@ -391,7 +391,80 @@ def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
     fresh.m.time_pulse_us = lambda pin, level, timeout: -2  # echo never went high
 
     assert fresh.robot.read_distance() == -1
-    assert "Sensor error – check wiring" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Sensor not answering – check wiring & power" in out
+    assert "swapped" not in out
+    assert fresh.log.count("ultrasonic: no answer (check wiring and power)") == 1
+
+
+def _swapped_sensor(fresh):
+    """A working sensor with its TRIG wire on GP7 and ECHO wire on GP6: it
+    only answers when triggered on GP7 and timed on GP6."""
+    us = fresh.robot.ultrasonic
+    triggered = []
+    real_on = us.echo_pin.on
+
+    def on():
+        if us.echo_pin.mode == fresh.m.Pin.OUT:
+            triggered.append(True)
+        real_on()
+
+    us.echo_pin.on = on
+    calls = []
+
+    def pulse(pin, level, timeout):
+        calls.append(pin.id)
+        if pin is us.trig_pin and triggered:
+            return int(500 * 5.82)
+        return -2
+
+    fresh.m.time_pulse_us = pulse
+    return calls
+
+
+def test_swapped_trig_and_echo_wires_are_reported(fresh, capsys):
+    calls = _swapped_sensor(fresh)
+
+    assert fresh.robot.read_distance() == -1
+    out = capsys.readouterr().out
+    assert "TRIG and ECHO wires swapped – swap Pin 6 & 7" in out
+    assert "ultrasonic TRIG/ECHO wires swapped (GP6/GP7)" in fresh.log
+    assert calls == [7, 7, 7, 6]  # three normal pings, then one swapped
+
+
+def test_swapped_check_puts_the_pins_back(fresh):
+    _swapped_sensor(fresh)
+    fresh.robot.read_distance()
+
+    us = fresh.robot.ultrasonic
+    assert us.trig_pin.mode == fresh.m.Pin.OUT
+    assert us.trig_pin.value() == 0
+    assert us.echo_pin.mode == fresh.m.Pin.IN
+    assert us.echo_pin.pull == fresh.m.Pin.PULL_DOWN
+
+
+def test_swapped_check_waits_between_pings(fresh):
+    times = []
+
+    def pulse(pin, level, timeout):
+        times.append(fresh.clock["ms"])
+        return -2
+
+    fresh.m.time_pulse_us = pulse
+    fresh.robot.read_distance()
+
+    gaps = [b - a for a, b in zip(times, times[1:])]
+    assert len(times) == 4
+    assert min(gaps) >= fresh.m._TRIGGER_GAP_MS
+
+
+def test_swapped_check_is_not_run_for_other_faults(fresh, capsys):
+    calls = _pulses(fresh, [-1, -1, -1])  # nothing in range
+
+    fresh.robot.read_distance()
+
+    assert len(calls) == 2
+    assert "swapped" not in capsys.readouterr().out
 
 
 def test_negative_speed_log_does_not_describe_a_drive(fresh):

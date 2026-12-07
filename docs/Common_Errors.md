@@ -233,7 +233,8 @@ The robot prints each of these once per run (the simulator shows the same ones):
 
 - Sensor is too close (< 20 mm) or too far (> 2000 mm) from any object. The robot prints `Out of range (…mm)`.
 - Sensor is pointing into open space, or at something soft or angled that doesn't reflect sound back. The robot prints `No echo – nothing in range?`.
-- The sensor isn't answering: VCC, GND or TRIG is loose or on the wrong pin. The robot prints `Sensor error – check wiring`.
+- The sensor isn't answering: VCC, GND or TRIG is loose or on the wrong pin. The robot prints `Sensor not answering – check wiring & power`.
+- The TRIG and ECHO wires are swapped. The robot prints `TRIG and ECHO wires swapped – swap Pin 6 & 7`.
 - ECHO is wired wrong or the sensor is faulty. The robot prints `Echo pin stuck HIGH – check wiring`.
 
 Each `read_distance()` pings up to three times and ignores a single bad echo, so one missed echo doesn't give `-1`. If you get `-1` every time, something is really wrong.

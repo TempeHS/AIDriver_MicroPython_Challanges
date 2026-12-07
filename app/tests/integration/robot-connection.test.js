@@ -15,6 +15,8 @@ const {
   CURRENT_FIRMWARE_VERSION,
 } = require("../helpers/fake-micropython-board");
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const ALL_MODULES = [
   "logger.js",
   "debug-panel.js",
@@ -228,7 +230,7 @@ describe("Connect", () => {
       "older",
       { version: "2025.1.5" },
       new RegExp(
-        `out of date \\(it has version 2025\\.1\\.5; the simulator needs version ${CURRENT_FIRMWARE_VERSION.replace(/\./g, "\\.")}\\)\\. Give your robot to your teacher to update it\\.`,
+        `out of date \\(it has version 2025\\.1\\.5; the simulator needs version ${escapeRegExp(CURRENT_FIRMWARE_VERSION)}\\)\\. Give your robot to your teacher to update it\\.`,
       ),
     ],
     ["unversioned (built before versions)", { version: null }, /out of date \(it has an older version;/],

@@ -61,6 +61,14 @@ def _install_machine_stub():
             self.pull = pull
             self._value = 1
 
+        def init(self, mode=None, pull=None, value=None):
+            if mode is not None:
+                self.mode = mode
+            if pull is not None:
+                self.pull = pull
+            if value is not None:
+                self._value = value
+
         def on(self):
             self._value = 1
 
