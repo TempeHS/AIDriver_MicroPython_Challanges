@@ -57,9 +57,9 @@
 
 **Attach the ultrasonic sensor to the robot and connect it to the processor.**
 
-![Ultrasonic sensor visual](images/connect_ultrasonic.png "Ultrasonic sensor visual")
+[![Animation of the ultrasonic sensor being wired to the board, one wire at a time](images/ultrasonic_wiring.gif "Click for play controls")](https://tempehs.github.io/AIDriver_MicroPython_Challanges/ultrasonic-wiring.html)
 
-The robot uses an **RCWL-1601** ultrasonic sensor. It has the same four pins as the HC-SR04 in the picture, but connect its **VCC to 3.3V, not 5V**:
+The robot uses an **RCWL-1601** ultrasonic sensor. Connect its **VCC to 3.3V, not 5V**:
 
 | Sensor pin | Board pin |
 | ---------- | --------- |

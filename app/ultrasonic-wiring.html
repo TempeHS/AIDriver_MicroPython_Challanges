@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultrasonic Sensor Wiring</title>
+<meta name="claude:search" content="A step-by-step animated guide to wiring an RCWL-1601 ultrasonic distance sensor to an RP2040 Uno-style robot board. Each wire draws itself from the sensor pin to the board pin, with zoomed close-ups of both ends, a final checklist and a page of common wiring mistakes. Looks like a clean kit instruction diagram with coloured jumper wires.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a calm kit instruction card for students
+   IDEA the printed wiring step in a component kit manual, one wire per step
+   PICTURE the board and sensor drawn large; each wire draws itself; two magnifier close-ups show the exact holes
+   COLOUR white or night ground, board blue, standard jumper colours, yellow highlight on the target hole
+   TYPE Atkinson Hyperlegible throughout (made for readability)
+   LAYOUT modest title, full-width diagram, step text + controls beneath; phone stacks the same order */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#14181c,#e9eef2);--soft:light-dark(#5a636b,#a5b0b9);--panel:light-dark(#f2f5f8,#182027);--line:light-dark(#d5dce2,#2c3741);--case:light-dark(#ffffff,#9aa5af);--hi:#ffc400;--bad:#e8590c;--board:#1f2226;--sensor:#1f7a3f;--btn:#1b5e8c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.lede{margin:0;color:var(--soft);max-width:62ch}
+.stage{margin:18px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto;max-height:72svh}
+.panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 32px;margin-top:18px;align-items:start}
+.count{color:var(--soft);font-weight:700;margin:0}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:2px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:.8em;white-space:nowrap}
+.chip i{width:26px;height:10px;border-radius:5px;display:inline-block;box-shadow:0 0 0 2px var(--case),0 0 0 3px var(--line)}
+.arrow{color:var(--soft)}
+.body p{margin:0 0 10px;max-width:65ch}
+.note{border-left:5px solid var(--hi);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0 0;max-width:65ch}
+.note.warn{border-color:var(--bad)}
+.note b{display:block}
+.body ul{margin:6px 0 0;padding-left:1.2em}
+.body li{margin:4px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--panel);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.ctrl{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.steps button{padding:6px 12px;font-size:15px;min-height:40px}
+.steps button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mist button[aria-pressed=true]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.mist{display:none}
+.mist.on{display:flex}
+.ref{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}
+.ref h3{font-size:22px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft)}
+td.pin{font-weight:700;white-space:nowrap}
+.small{font-size:14px;color:var(--soft);margin:10px 0 0}
+svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+.silk{fill:#fff;font-weight:700;font-size:12px}
+.silk.big{font-size:15px;letter-spacing:.04em}
+.case{stroke:var(--case);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.halo{stroke:var(--hi);fill:none;opacity:.55;stroke-linecap:round;stroke-linejoin:round}
+.wire{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lens-ring{fill:none;stroke:var(--hi);stroke-width:4}
+.lens-bg{fill:var(--bg)}
+.lens-cap{fill:var(--ink);font-weight:700;font-size:15px;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.lead{stroke:var(--hi);stroke-width:3;fill:none}
+.lead-case{stroke:var(--case);stroke-width:7;fill:none}
+.lenses{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.lenses figure{margin:0;text-align:center;font-weight:700;font-size:15px}
+.lenses svg{display:block;width:100%;aspect-ratio:1;border:3px solid var(--ink);border-radius:50%;background:var(--bg)}
+.small .lenses{display:grid}
+@media(max-width:600px){th,td{padding:6px 4px}table{min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:400;text-align:left}}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+.full{display:none}
+/* embed mode (#embed): the diagram and a compact control bar only, for iframes */
+.embed .wrap{padding:0;max-width:none}
+.embed h1,.embed .lede,.embed .ref,.embed #text,.embed #count,.embed #replay,.embed .steps,.embed .mist,.embed .lenses{display:none}
+.embed .stage{margin:0;border-radius:10px}
+.embed .stage svg{max-height:none}
+.embed .panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:8px}
+.embed .body{order:2;flex:1 1 auto}
+.embed .ctrl{order:1}
+.embed h2{font-size:20px;margin:0}
+.embed .full{display:inline;order:3;font-size:15px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main class="wrap" id="main">
+  <h1>Wiring the ultrasonic sensor</h1>
+  <p class="lede">Connect the RCWL-1601 sensor to the AIDriver board with four wires, one at a time. Follow the yellow circles: they mark the exact hole each wire goes into.</p>
+
+  <figure class="stage" id="stage">
+    <svg id="svg" viewBox="0 0 1010 640" role="img" aria-labelledby="svgTitle">
+      <title id="svgTitle">Wiring diagram: the sensor's VCC, TRIG, ECHO and GND pins joined to the board's 3.3V, pin 6, pin 7 and GND</title>
+      <defs>
+        <clipPath id="clipB"><circle id="clipBc" cx="290" cy="320" r="110"/></clipPath>
+        <clipPath id="clipS"><circle id="clipSc" cx="935" cy="380" r="68"/></clipPath>
+      </defs>
+      <g id="world"></g>
+      <g id="lensB"></g>
+      <g id="lensS"></g>
+    </svg>
+  </figure>
+  <div class="lenses" aria-hidden="true">
+    <figure><svg id="lb"></svg><figcaption>Board end</figcaption></figure>
+    <figure><svg id="ls"></svg><figcaption>Sensor end</figcaption></figure>
+  </div>
+
+  <section class="panel">
+    <div class="body" aria-live="polite">
+      <p class="count" id="count"></p>
+      <h2 id="head"></h2>
+      <div id="text"></div>
+    </div>
+    <div class="ctrl">
+      <div class="row">
+        <button id="back" type="button">Back</button>
+        <button id="next" type="button" class="primary">Next</button>
+        <button id="replay" type="button">Replay</button>
+        <button id="play" type="button">Play all</button>
+      </div>
+      <div class="row steps" id="steps" aria-label="Steps"></div>
+      <div class="row mist" id="mist" aria-label="Mistakes"></div>
+    </div>
+    <a class="full" href="ultrasonic-wiring.html" target="_blank" rel="noopener">Open full guide</a>
+  </section>
+
+  <section class="ref">
+    <h3>The four connections</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Sensor pin</th><th>Board pin</th><th>Wire in this guide</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="pin" data-l="Sensor pin">VCC</td><td class="pin" data-l="Board pin">3.3V</td><td data-l="Wire">Red</td><td data-l="What it does">Powers the sensor. Never 5V.</td></tr>
+          <tr><td class="pin" data-l="Sensor pin">TRIG</td><td class="pin" data-l="Board pin">6</td><td data-l="Wire">Blue</td><td data-l="What it does">The board tells the sensor to send a ping.</td></tr>
+          <tr><td class="pin" data-l="Sensor pin">ECHO</td><td class="pin" data-l="Board pin">7</td><td data-l="Wire">Green</td><td data-l="What it does">The sensor tells the board when the echo came back.</td></tr>
+          <tr><td class="pin" data-l="Sensor pin">GND</td><td class="pin" data-l="Board pin">GND</td><td data-l="Wire">Black</td><td data-l="What it does">Ground. Any GND hole works.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Your jumper wires may be different colours. The colour doesn't matter, the two pins each wire joins does. The board is drawn as the motor shield on top of the RP2040 Uno board, USB socket on the left. Pin numbers may be printed as 6, ~6 or D6.</p>
+  </section>
+</main>
+
+<script>
+{
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EMBED = location.hash === '#embed';
+document.documentElement.classList.toggle('embed', EMBED);
+const LAST_PLAYED = 5; // Play runs Pins → Check; Mistakes is visited by hand
+const PITCH = 24, TOPY = 142, BOTY = 500;
+
+// ---- board pin layout (Uno R3 header layout) ----
+const pins = {};
+const headers = [
+  {y: TOPY, x0: 112, cap: 'DIGITAL 8–13', names: ['SCL','SDA','AREF','GND','13','12','11','10','9','8'], keys: ['SCL','SDA','AREF','DGND','D13','D12','D11','D10','D9','D8']},
+  {y: TOPY, x0: 368, cap: 'DIGITAL 0–7', names: ['7','6','5','4','3','2','1','0'], keys: ['D7','D6','D5','D4','D3','D2','D1','D0']},
+  {y: BOTY, x0: 176, cap: 'POWER', names: ['','IOREF','RESET','3.3V','5V','GND','GND','VIN'], keys: ['NC','IOREF','RESET','3V3','5V','GND1','GND2','VIN']},
+  {y: BOTY, x0: 392, cap: 'ANALOG IN', names: ['A0','A1','A2','A3','A4','A5'], keys: ['A0','A1','A2','A3','A4','A5']}
+];
+headers.forEach((h, g) => {
+  h.x1 = h.x0 - 12; h.x2 = h.x0 + (h.names.length - 1) * PITCH + 12;
+  h.keys.forEach((k, i) => pins[k] = {x: h.x0 + i * PITCH, y: h.y, top: h.y === TOPY, g});
+});
+// bracket under (top strips) or over (bottom strips) a group's labels, with its name
+function groupSvg(h, col, w, fill) {
+  const top = h.y === TOPY, by = top ? 204 : 434, tip = top ? -7 : 7, cy = top ? 224 : 422;
+  const mid = (h.x1 + h.x2) / 2;
+  let o = `<rect x="${h.x1 - 5}" y="${h.y - 17}" width="${h.x2 - h.x1 + 10}" height="34" rx="7" fill="none" stroke="${col}" stroke-width="${w}"/>
+  <path d="M${h.x1} ${by + tip}V${by}H${h.x2}V${by + tip}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  if (fill) o += `<rect x="${mid - 62}" y="${cy - 15}" width="124" height="22" rx="11" fill="${col}"/>`;
+  return o + `<text class="silk big" x="${mid}" y="${cy + 1}" text-anchor="middle" style="fill:${fill ? '#14181c' : '#fff'}">${h.cap}</text>`;
+}
+
+// ---- sensor ----
+const SX0 = 774, SNAMES = ['VCC','TRIG','ECHO','GND'];
+const sx = i => SX0 + i * PITCH;
+
+// ---- wires ----
+const W = {
+  vcc:  {from: 0, to: '3V3', col: '#e03131', depth: 560, name: 'Red'},
+  gnd:  {from: 3, to: 'GND1', col: '#25262b', depth: 578, name: 'Black'},
+  trig: {from: 1, to: 'D6', col: '#1c7ed6', depth: 596, lane: 606, top: 86, name: 'Blue'},
+  echo: {from: 2, to: 'D7', col: '#2f9e44', depth: 614, lane: 630, top: 62, name: 'Green'}
+};
+
+function route(w, to) {
+  const s = sx(w.from), p = pins[to];
+  if (!p.top) return [[s, 240], [s, w.depth], [p.x, w.depth], [p.x, 542]];
+  const lane = w.lane || 606, top = w.top || 86;
+  return [[s, 240], [s, w.depth], [lane, w.depth], [lane, top], [p.x, top], [p.x, 100]];
+}
+function rounded(pts, r) {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], [cx, cy] = pts[i + 1];
+    const l1 = Math.hypot(bx - ax, by - ay), l2 = Math.hypot(cx - bx, cy - by);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    d += ` L${bx - (bx - ax) / l1 * rr} ${by - (by - ay) / l1 * rr} Q${bx} ${by} ${bx + (cx - bx) / l2 * rr} ${by + (cy - by) / l2 * rr}`;
+  }
+  const e = pts[pts.length - 1];
+  return d + ` L${e[0]} ${e[1]}`;
+}
+
+// ---- static drawing ----
+function boardSvg() {
+  let s = `<rect x="40" y="115" width="520" height="410" rx="18" fill="var(--board)"/>
+  <rect x="40" y="115" width="520" height="410" rx="18" fill="none" stroke="#555b62" stroke-width="3"/>`;
+  s += `<rect x="24" y="200" width="74" height="72" rx="4" fill="#b7bfc6" stroke="#7b858e" stroke-width="2"/><rect x="34" y="214" width="44" height="44" rx="3" fill="#8b949c"/>
+  <text class="silk" x="61" y="290" text-anchor="middle">USB</text>
+  <rect x="24" y="400" width="78" height="64" rx="6" fill="#1b1d20"/><circle cx="58" cy="432" r="14" fill="#3a3d42"/>`;
+  headers.forEach(h => {
+    s += groupSvg(h, 'rgba(255,255,255,.6)', 2);
+    s += `<rect x="${h.x1}" y="${h.y - 12}" width="${h.x2 - h.x1}" height="24" rx="2" fill="#0b0b0b"/>`;
+    h.names.forEach((nm, i) => {
+      const x = h.x0 + i * PITCH;
+      s += `<rect x="${x - 5}" y="${h.y - 5}" width="10" height="10" fill="#000" stroke="#4a4a4a" stroke-width="1.5"/>`;
+      if (nm) s += h.y === TOPY
+        ? `<text class="silk" transform="translate(${x + 4} 160) rotate(-90)" text-anchor="end">${nm}</text>`
+        : `<text class="silk" transform="translate(${x + 4} 482) rotate(-90)" text-anchor="start">${nm}</text>`;
+    });
+  });
+  s += `<text class="silk" x="300" y="300" text-anchor="middle" opacity=".75">AIDriver board</text>`;
+  return s;
+}
+function sensorSvg() {
+  let s = `<rect x="660" y="20" width="300" height="150" rx="10" fill="var(--sensor)" stroke="#0f4422" stroke-width="3"/>`;
+  [[725, 80], [895, 80]].forEach(([x, y]) => s += `<circle cx="${x}" cy="${y}" r="50" fill="#c9ced3" stroke="#8a929a" stroke-width="3"/><circle cx="${x}" cy="${y}" r="36" fill="#9aa2aa"/><circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#7b838b" stroke-width="2" stroke-dasharray="2 4"/>`);
+  s += `<text class="silk" x="810" y="42" text-anchor="middle">RCWL-1601</text>`;
+  SNAMES.forEach((nm, i) => {
+    const x = sx(i);
+    s += `<text class="silk" transform="translate(${x + 4} 160) rotate(-90)">${nm}</text>
+    <rect x="${x - 2.5}" y="170" width="5" height="28" fill="#d4a72c"/>`;
+  });
+  return s;
+}
+const STATIC = boardSvg() + sensorSvg();
+
+// ---- steps ----
+const ORDER = ['vcc', 'gnd', 'trig', 'echo'];
+const chip = (col, label) => `<span class="chip"><i style="background:${col}"></i>${label}</span>`;
+const pair = (k, a, b) => `${chip(W[k].col, a)} <span class="arrow">→</span> <span class="chip">${b}</span>`;
+const STEPS = [
+  {nav: 'Pins', count: 'Before you start', head: 'Find the four pins on the sensor', wires: [], lensS: 'all',
+   text: `<p>Hold the RCWL-1601 with its two round speakers facing you and the pins pointing down. From left to right the pins are <b>VCC, TRIG, ECHO, GND</b>. The names are printed just above the pins.</p>
+   <div class="note"><b>Read the pins from the front</b>From the back the order is reversed, with GND first. Always check the printed names with the speakers facing you.</div>`},
+  {nav: 'VCC', count: 'Wire 1 of 4', head: pair('vcc', 'VCC', 'board 3.3V'), wires: ['vcc'], add: 'vcc',
+   text: `<p>VCC powers the sensor. Turn the board so the USB socket is on the left. The bottom edge has two groups of holes. <b>3.3V</b> is in the left-hand group, <b>POWER</b>, just left of 5V. Check the printed label. Don't use the ANALOG IN group.</p>
+   <div class="note warn"><b>Not 5V</b>On 5V the ECHO signal is too strong for the RP2040's pins and can damage the board.</div>`},
+  {nav: 'GND', count: 'Wire 2 of 4', head: pair('gnd', 'GND', 'board GND'), wires: ['vcc', 'gnd'], add: 'gnd',
+   text: `<p>GND is ground, the return path for the power. Use the <b>GND</b> hole just right of 5V in the <b>POWER</b> group. Either GND in that group works.</p>`},
+  {nav: 'TRIG', count: 'Wire 3 of 4', head: pair('trig', 'TRIG', 'board pin 6'), wires: ['vcc', 'gnd', 'trig'], add: 'trig',
+   text: `<p>TRIG is how the board tells the sensor to send a ping. The top edge of the board has two groups of holes with a gap between them. Pins 7 and 6 are the <b>first two holes of the DIGITAL 0–7 group</b>, right next to the gap. TRIG goes in pin 6, the second hole.</p>
+   <div class="note"><b>Find the group, then count</b>All the holes look the same, so don't guess. Find the DIGITAL 0–7 group, start at the end nearest the gap and count: 7, then 6.</div>`},
+  {nav: 'ECHO', count: 'Wire 4 of 4', head: pair('echo', 'ECHO', 'board pin 7'), wires: ['vcc', 'gnd', 'trig', 'echo'], add: 'echo',
+   text: `<p>ECHO is how the sensor tells the board the echo came back. It goes in <b>pin 7</b>, the very first hole of the DIGITAL 0–7 group, next to the TRIG wire.</p>
+   <div class="note"><b>The order flips, and that's correct</b>On the sensor TRIG is left of ECHO, but on the board pin 7 (ECHO) is left of pin 6 (TRIG). Follow the pin names, not the order, so these two wires cross over.</div>`},
+  {nav: 'Check', count: 'Check your wiring', head: 'All four wires connected', wires: ORDER, lensB: 'gap', lensS: 'all',
+   text: `<ul>
+     <li><b>VCC</b> → <b>3.3V</b>, not 5V.</li>
+     <li><b>GND</b> → a <b>GND</b> hole.</li>
+     <li><b>TRIG</b> → <b>6</b>, the second hole of the DIGITAL 0–7 group.</li>
+     <li><b>ECHO</b> → <b>7</b>, the first hole of the DIGITAL 0–7 group.</li>
+     <li>Every plug pushed all the way down, with no bare metal showing.</li>
+   </ul>
+   <p style="margin-top:10px">Then upload the hardware test program (Step 8 of the assembly instructions) to check the sensor gives distance readings.</p>`},
+  {nav: 'Mistakes', count: 'Common mistakes', head: '', wires: ORDER, mistakes: true, text: ''}
+];
+const MISTAKES = {
+  swap: {label: 'TRIG and ECHO swapped', wire: 'trig', alt: {trig: 'D7', echo: 'D6'}, bad: ['trig', 'echo'],
+    head: 'TRIG and ECHO swapped',
+    text: `<p>TRIG is in pin 7 and ECHO is in pin 6. This is the most common mistake, because the order flips between the sensor and the board.</p>
+    <p>The robot prints: <code>TRIG and ECHO wires swapped – swap Pin 6 &amp; 7</code></p>
+    <div class="note"><b>Fix</b>Swap the two plugs on the board, so TRIG goes in 6 and ECHO in 7.</div>`},
+  v5: {label: 'VCC on 5V', wire: 'vcc', alt: {vcc: '5V'}, bad: ['vcc'],
+    head: 'VCC plugged into 5V',
+    text: `<p>The sensor may still give readings, but on 5V its ECHO signal is 5 V, and the RP2040's pins only take 3.3 V. It can damage pin 7 or the whole board.</p>
+    <div class="note warn"><b>Fix</b>Unplug the battery and USB first, then move the red wire one hole left to <b>3.3V</b>.</div>`},
+  off: {label: 'One hole off', wire: 'trig', alt: {trig: 'D5'}, bad: ['trig'],
+    head: 'TRIG one hole off, in pin 5',
+    text: `<p>The plug is one hole too far right. The sensor never gets told to ping, so it never answers.</p>
+    <p>The robot prints: <code>Sensor not answering – check wiring &amp; power, see Common Errors in Challenge Docs</code></p>
+    <div class="note"><b>Fix</b>Find the DIGITAL 0–7 group and count again from the end nearest the gap: 7, then 6. The same message appears if VCC or GND is loose.</div>`}
+};
+
+// ---- render ----
+const svg = document.getElementById('svg'), world = document.getElementById('world');
+const lensB = document.getElementById('lensB'), lensS = document.getElementById('lensS');
+const stage = document.getElementById('stage');
+let cur = 0, mis = 'swap', anim = 0, playT = 0;
+
+function render(animate) {
+  const st = STEPS[cur];
+  const m = st.mistakes ? MISTAKES[mis] : null;
+  const targets = Object.assign({}, ...ORDER.map(k => ({[k]: W[k].to})), m ? m.alt : {});
+  let wires = '', plugs = '', marks = '';
+  st.wires.forEach(k => {
+    const w = W[k], to = targets[k], p = pins[to];
+    const d = rounded(route(w, to), 14);
+    const isNew = k === st.add, isBad = m && m.bad.includes(k);
+    wires += `<path class="case" d="${d}" stroke-width="12"/>`;
+    if (isNew || isBad) wires += `<path class="halo" d="${d}" stroke-width="18" style="stroke:${isBad ? 'var(--bad)' : 'var(--hi)'}" data-k="${isNew ? 'new' : ''}"/>`;
+    wires += `<path class="wire" d="${d}" stroke="${w.col}" stroke-width="7" data-k="${isNew ? 'new' : ''}"/>`;
+    const sxp = sx(w.from);
+    plugs += `<rect x="${sxp - 10}" y="190" width="20" height="50" rx="2" fill="#1b1b1b" stroke="var(--case)" stroke-width="1.5" data-k="${isNew ? 'plug' : ''}"/>`;
+    const py = p.top ? 98 : 506;
+    plugs += `<rect x="${p.x - 10}" y="${py}" width="20" height="38" rx="2" fill="#1b1b1b" stroke="var(--case)" stroke-width="1.5" data-k="${isNew ? 'plug' : ''}"/>`;
+  });
+  // highlight rings
+  const ring = (x, y, col, r = 15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="4">${reduce ? '' : `<animate attributeName="r" values="${r - 1};${r + 3};${r - 1}" dur="1.4s" repeatCount="indefinite"/>`}</circle>`;
+  if (st.add) {
+    const w = W[st.add], p = pins[w.to];
+    marks += ring(p.x, p.y, 'var(--hi)') + ring(sx(w.from), 184, 'var(--hi)', 11);
+  }
+  if (cur === 0) marks += `<rect x="${SX0 - 16}" y="166" width="${3 * PITCH + 32}" height="38" rx="10" fill="none" stroke="var(--hi)" stroke-width="4"/>`;
+  if (m) m.bad.forEach((k, j) => {
+    const p = pins[targets[k]];
+    marks += ring(p.x, p.y, 'var(--bad)', 11);
+    const y = p.top ? 80 : 560, x = p.x + (m.bad.length > 1 && j === 0 ? -22 : 22);
+    marks += `<g transform="translate(${x} ${y})"><circle r="11" fill="var(--bad)" stroke="var(--case)" stroke-width="2"/><path d="M-5 -5L5 5M5 -5L-5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
+  });
+  const act = new Map();
+  if (st.add) act.set(pins[W[st.add].to].g, 'var(--hi)');
+  if (st.lensB === 'gap') act.set(pins.D7.g, 'var(--hi)');
+  if (m) m.bad.forEach(k => act.set(pins[targets[k]].g, 'var(--bad)'));
+  let groups = '';
+  act.forEach((col, g) => groups += groupSvg(headers[g], col, 4, true));
+  world.innerHTML = STATIC + groups + wires + plugs + marks;
+
+  // lenses
+  const small = !EMBED && stage.clientWidth < 600;
+  let bFocus = null, sFocus = null;
+  if (st.add) { const w = W[st.add]; bFocus = pins[w.to]; sFocus = {x: sx(w.from), y: 152, z: 2}; }
+  if (st.lensB === 'gap') bFocus = {x: 362, y: TOPY, z: 2.1};
+  if (st.lensS === 'all') sFocus = {x: 810, y: 152, z: 1.4};
+  if (m) bFocus = pins[targets[m.wire]];
+  document.getElementById('main').classList.toggle('small', small);
+  if (small) {
+    lensB.innerHTML = lensS.innerHTML = '';
+    miniLens('lb', bFocus, 2.6, 112); miniLens('ls', sFocus, 2, 68);
+  } else {
+    drawLens(lensB, 'clipB', 'clipBc', bFocus, {cx: 290, cy: 322, r: 86}, 2.6, 'Board end', -1);
+    drawLens(lensS, 'clipS', 'clipSc', sFocus, {cx: 935, cy: 380, r: 68}, 2, 'Sensor end', 1);
+  }
+
+  if (animate && st.add && !reduce) drawOn();
+  updateUi();
+}
+
+const focusY = f => f.top === undefined ? f.y : f.top ? f.y + 10 : f.y - 8;
+function miniLens(id, f, zDefault, r) {
+  const el = document.getElementById(id);
+  el.parentNode.style.visibility = f ? 'visible' : 'hidden';
+  if (!f) { el.innerHTML = ''; return; }
+  const R = r / (f.z || zDefault), fy = focusY(f);
+  el.setAttribute('viewBox', `${f.x - R} ${fy - R} ${2 * R} ${2 * R}`);
+  el.innerHTML = `<rect x="${f.x - R}" y="${fy - R}" width="${2 * R}" height="${2 * R}" class="lens-bg"/><use href="#world"/>`;
+}
+function drawLens(g, clip, clipC, f, L, zDefault, cap, capSide) {
+  if (!f) { g.innerHTML = ''; return; }
+  const z = f.z || zDefault;
+  const fy = focusY(f);
+  const c = document.getElementById(clipC);
+  c.setAttribute('cx', L.cx); c.setAttribute('cy', L.cy); c.setAttribute('r', L.r);
+  // leader from lens edge toward the focus point
+  const dx = f.x - L.cx, dy = f.y - L.cy, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const lead = len > L.r + 30 ? `<path class="lead-case" d="M${L.cx + ux * L.r} ${L.cy + uy * L.r}L${f.x - ux * 22} ${f.y - uy * 22}"/><path class="lead" d="M${L.cx + ux * L.r} ${L.cy + uy * L.r}L${f.x - ux * 22} ${f.y - uy * 22}"/>` : '';
+  g.innerHTML = `${lead}<g clip-path="url(#${clip})"><circle class="lens-bg" cx="${L.cx}" cy="${L.cy}" r="${L.r}"/>
+    <use href="#world" transform="translate(${L.cx} ${L.cy}) scale(${z}) translate(${-f.x} ${-fy})"/></g>
+    <circle class="lens-ring" cx="${L.cx}" cy="${L.cy}" r="${L.r}"/>
+    ${capSide < 0 ? `<text class="lens-cap" x="${L.cx - L.r - 10}" y="${L.cy + 5}" text-anchor="end">${cap}</text>` : `<text class="lens-cap" x="${L.cx}" y="${L.cy + L.r + 22}" text-anchor="middle">${cap}</text>`}`;
+}
+
+function drawOn() {
+  cancelAnimationFrame(anim);
+  const paths = [...world.querySelectorAll('path[data-k="new"]')];
+  const plugs = [...world.querySelectorAll('[data-k="plug"]')];
+  if (!paths.length) return;
+  const L = paths[0].getTotalLength();
+  paths.forEach(p => { p.setAttribute('stroke-dasharray', L); p.setAttribute('stroke-dashoffset', L); });
+  plugs.forEach((p, i) => p.setAttribute('opacity', i % 2 ? 0 : 1));
+  const t0 = performance.now(), dur = 1300;
+  const tick = t => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3;
+    paths.forEach(p => p.setAttribute('stroke-dashoffset', L * (1 - e)));
+    if (k >= 1) { plugs.forEach(p => p.setAttribute('opacity', 1)); return; }
+    anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+
+// ---- UI ----
+const $ = id => document.getElementById(id);
+$('steps').innerHTML = STEPS.map((s, i) => `<button type="button" data-i="${i}">${s.nav}</button>`).join('');
+$('mist').innerHTML = Object.entries(MISTAKES).map(([k, v]) => `<button type="button" data-m="${k}">${v.label}</button>`).join('');
+
+function updateUi() {
+  const st = STEPS[cur], m = st.mistakes ? MISTAKES[mis] : null;
+  $('count').textContent = st.count;
+  $('head').innerHTML = m ? m.head : st.head;
+  $('text').innerHTML = m ? m.text : st.text;
+  $('back').disabled = cur === 0;
+  $('next').disabled = cur === STEPS.length - 1;
+  $('replay').disabled = !st.add;
+  $('mist').classList.toggle('on', !!m);
+  document.querySelectorAll('#steps button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === cur ? 'step' : 'false'));
+  document.querySelectorAll('#mist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mis));
+}
+function go(i, fromPlay) {
+  if (!fromPlay) stopPlay();
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  render(true);
+}
+const PLAY = EMBED ? 'Play' : 'Play all', STOP = EMBED ? 'Pause' : 'Stop';
+function stopPlay() { clearTimeout(playT); playT = 0; $('play').textContent = PLAY; }
+// Embedded, the animation loops back to the start; on the full page it stops at Check
+function playStep() {
+  if (cur >= LAST_PLAYED && !EMBED) { stopPlay(); return; }
+  go(cur >= LAST_PLAYED ? 0 : cur + 1, true);
+  playT = setTimeout(playStep, cur === LAST_PLAYED ? 4500 : 3600);
+}
+function startPlay(fromStart) {
+  $('play').textContent = STOP;
+  if (fromStart) cur = -1;
+  playStep();
+}
+$('back').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('replay').onclick = () => go(cur);
+$('play').onclick = () => {
+  if (playT) { stopPlay(); return; }
+  startPlay(!EMBED || cur >= LAST_PLAYED);
+};
+$('steps').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+$('mist').onclick = e => { const b = e.target.closest('button'); if (b) { mis = b.dataset.m; render(false); } };
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+let lastSmall = null;
+const ro = new ResizeObserver(() => { const s = stage.clientWidth < 600; if (s !== lastSmall) { lastSmall = s; render(false); } });
+ro.observe(stage);
+$('play').textContent = PLAY;
+render(false);
+if (EMBED && !reduce) startPlay(true);
+}
+</script>
+</body>
+</html>

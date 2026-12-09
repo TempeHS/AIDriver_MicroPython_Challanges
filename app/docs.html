@@ -517,6 +517,19 @@
           content.style.display = "block";
           spinner.style.display = "none";
 
+          // The wiring GIF (for GitHub) becomes the live animation with play controls
+          content
+            .querySelectorAll('img[src$="ultrasonic_wiring.gif"]')
+            .forEach((img) => {
+              const frame = document.createElement("iframe");
+              frame.src = "ultrasonic-wiring.html#embed";
+              frame.title = img.alt;
+              frame.loading = "lazy";
+              frame.style.cssText =
+                "display:block;width:100%;aspect-ratio:800/550;border:0;background:#fff;border-radius:10px";
+              (img.closest("a") || img).replaceWith(frame);
+            });
+
           // Render Mermaid diagrams
           content
             .querySelectorAll("code.language-mermaid")

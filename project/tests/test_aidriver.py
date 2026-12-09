@@ -224,7 +224,7 @@ def test_echo_stuck_high_is_reported_and_logged_once(fresh, capsys):
     for _ in range(5):
         assert fresh.robot.read_distance() == -1
 
-    assert "Echo pin stuck HIGH – check wiring" in capsys.readouterr().out
+    assert "Echo pin stuck HIGH – check wiring, see Common Errors in Challenge Docs" in capsys.readouterr().out
     assert fresh.log.count("ultrasonic echo pin stuck high") == 1
 
 
@@ -392,7 +392,7 @@ def test_sensor_that_never_answers_is_a_wiring_error(fresh, capsys):
 
     assert fresh.robot.read_distance() == -1
     out = capsys.readouterr().out
-    assert "Sensor not answering – check wiring & power" in out
+    assert "Sensor not answering – check wiring & power, see Common Errors in Challenge Docs" in out
     assert "swapped" not in out
     assert fresh.log.count("ultrasonic: no answer (check wiring and power)") == 1
 

@@ -233,9 +233,10 @@ The robot prints each of these once per run (the simulator shows the same ones):
 
 - Sensor is too close (< 20 mm) or too far (> 2000 mm) from any object. The robot prints `Out of range (…mm)`.
 - Sensor is pointing into open space, or at something soft or angled that doesn't reflect sound back. The robot prints `No echo – nothing in range?`.
-- The sensor isn't answering: VCC, GND or TRIG is loose or on the wrong pin. The robot prints `Sensor not answering – check wiring & power`.
+- The sensor isn't answering: VCC, GND or TRIG is loose or on the wrong pin. The robot prints `Sensor not answering – check wiring & power, see Common Errors in Challenge Docs`.
 - The TRIG and ECHO wires are swapped. The robot prints `TRIG and ECHO wires swapped – swap Pin 6 & 7`.
-- ECHO is wired wrong or the sensor is faulty. The robot prints `Echo pin stuck HIGH – check wiring`.
+- ECHO is wired wrong or the sensor is faulty. The robot prints `Echo pin stuck HIGH – check wiring, see Common Errors in Challenge Docs`.
+- A cable is broken inside. Jumper cables can break inside the plastic or lose grip at the ends, so a cable can look fine and still not connect. The robot prints the same wiring messages as for a wiring mistake.
 
 Each `read_distance()` pings up to three times and ignores a single bad echo, so one missed echo doesn't give `-1`. If you get `-1` every time, something is really wrong.
 
@@ -243,7 +244,8 @@ Each `read_distance()` pings up to three times and ignores a single bad echo, so
 
 1. Place a flat, hard object (a wall or a book) 10–50 cm in front of the sensor, facing it straight on.
 2. Check the wiring matches the [assembly instructions](Assembly_Instructions.md#step-7): VCC to 3.3V, TRIG to 6, ECHO to 7, GND to GND.
-3. Turn on AIDriver debug and watch the messages:
+3. Double-check every pin again, at both ends of each cable. If the pins are all right and the robot still prints a `check wiring` or `check pins` message, replace the sensor's four cables with new ones.
+4. Turn on AIDriver debug and watch the messages:
 
    ```python
    import aidriver
@@ -253,7 +255,7 @@ Each `read_distance()` pings up to three times and ignores a single bad echo, so
    robot = AIDriver()
    ```
 
-4. Run a simple distance test loop and see what the debug messages say.
+5. Run a simple distance test loop and see what the debug messages say.
 
 ---
 

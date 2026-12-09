@@ -346,7 +346,7 @@ def _explain_error(exc):
     else:
         print(" -", type(exc).__name__, msg)
 
-    print("[AIDriver] See 'Common_Errors.md' for more examples.")
+    print("[AIDriver] See Common Errors in the Challenge Docs menu for more examples.")
 
 
 def _d(*args):
@@ -613,7 +613,8 @@ class UltrasonicSensor:
 
         if failure == self._STUCK:
             _ultrasonic_warn_inline(
-                "Echo pin stuck HIGH – check wiring", "ultrasonic echo pin stuck high"
+                "Echo pin stuck HIGH – check wiring, see Common Errors in Challenge Docs",
+                "ultrasonic echo pin stuck high",
             )
         elif failure == self._NO_ECHO:
             _ultrasonic_warn_inline(
@@ -621,7 +622,7 @@ class UltrasonicSensor:
             )
         elif failure == self._OS_ERROR:
             _ultrasonic_warn_inline(
-                "OSError – check pins & power",
+                "OSError – check pins & power, see Common Errors in Challenge Docs",
                 "ultrasonic OSError: {}".format(self._last_error),
             )
         elif failure == "range":
@@ -640,7 +641,7 @@ class UltrasonicSensor:
             )
         else:
             _ultrasonic_warn_inline(
-                "Sensor not answering – check wiring & power",
+                "Sensor not answering – check wiring & power, see Common Errors in Challenge Docs",
                 "ultrasonic: no answer (check wiring and power)",
             )
         return -1
@@ -852,13 +853,14 @@ class AIDriver:
                 if d == -1:
                     _d(
                         "Ultrasonic preflight: reading -1. Check wiring, aim at object 2–200cm.",
+                        "See Common Errors in the Challenge Docs menu.",
                     )
             except Exception as exc:
                 _d(
                     "Ultrasonic preflight error:",
                     type(exc).__name__,
                     str(exc),
-                    "– check TRIG/ECHO pins and sensor power.",
+                    "– check TRIG/ECHO pins and sensor power. See Common Errors in the Challenge Docs menu.",
                 )
 
         _d("AIDriver initialized - debug logging active")
