@@ -17,7 +17,7 @@
       rel="stylesheet"
     />
     <!-- Custom CSS -->
-    <link href="css/style.css?v=11" rel="stylesheet" />
+    <link href="css/style.css?v=12" rel="stylesheet" />
   </head>
   <body class="bg-dark">
     <!-- Navbar -->
@@ -248,9 +248,21 @@
 
     <!-- Main Content -->
     <div class="container-fluid py-3">
-      <div class="row g-3">
+      <div class="row g-3 layout-row" id="layoutRow">
+        <!-- Drag bar between the code and arena columns (wide screens) -->
+        <div
+          class="layout-gutter layout-gutter-x d-none d-lg-block"
+          data-layout-gutter="leftColumn"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize code and arena columns"
+          aria-controls="editorColumn arenaColumn"
+          tabindex="0"
+          title="Drag to resize. Double-click to reset."
+        ></div>
+
         <!-- Left Column: Code Editor -->
-        <div class="col-lg-7">
+        <div class="col-lg-7" id="editorColumn">
           <div class="card bg-dark border-secondary" id="editorCard">
             <div
               class="card-header bg-secondary text-white d-flex gap-2 align-items-center"
@@ -357,8 +369,20 @@
             </div>
           </div>
 
+          <!-- Drag bar: editor height -->
+          <div
+            class="layout-gutter layout-gutter-y"
+            data-layout-gutter="editorHeight"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize code editor height"
+            aria-controls="editor"
+            tabindex="0"
+            title="Drag to resize. Double-click to reset."
+          ></div>
+
           <!-- Debug Panel (under editor, expands when running) -->
-          <div id="debugPanelContainer" class="mt-3">
+          <div id="debugPanelContainer">
             <div class="card bg-dark border-secondary">
               <div
                 class="card-header bg-secondary text-white py-2 d-flex justify-content-between align-items-center"
@@ -377,9 +401,21 @@
             </div>
           </div>
 
+          <!-- Drag bar: debug output height -->
+          <div
+            class="layout-gutter layout-gutter-y"
+            data-layout-gutter="debugHeight"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize debug output height"
+            aria-controls="debugConsole"
+            tabindex="0"
+            title="Drag to resize. Double-click to reset."
+          ></div>
+
           <!-- Gamepad (hidden by default, shown for Challenge 7) -->
           <div
-            class="card bg-dark border-secondary mt-3 d-none"
+            class="card bg-dark border-secondary d-none"
             id="gamepadPanel"
           >
             <div class="card-header bg-secondary text-white py-2">
@@ -475,7 +511,7 @@
         </div>
 
         <!-- Right Column: Arena & Controls -->
-        <div class="col-lg-5">
+        <div class="col-lg-5" id="arenaColumn">
           <!-- Control Bar -->
           <div class="card bg-dark border-secondary mb-3">
             <div class="card-body py-2">
@@ -789,5 +825,6 @@
     <script src="js/log-viewer.js?v=1"></script>
     <script src="js/robot-connection.js?v=5"></script>
     <script src="js/app.js?v=59"></script>
+    <script src="js/layout.js?v=1"></script>
   </body>
 </html>

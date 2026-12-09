@@ -30,6 +30,7 @@ const MODULES = {
   "log-viewer.js": "LogViewer",
   "robot-connection.js": "RobotConnection",
   "app.js": "App",
+  "layout.js": "Layout",
 };
 
 // Top-level functions in app.js that tests call by name

@@ -112,7 +112,7 @@ body {
   font-family: "Consolas", "Monaco", "Courier New", monospace;
   font-size: 12px;
   padding: 10px;
-  height: 150px;
+  height: var(--layout-debug-height, 150px);
   overflow-y: auto;
   white-space: pre-wrap;
   word-wrap: break-word;
@@ -370,7 +370,7 @@ body {
   }
 
   .debug-console {
-    height: 100px;
+    height: var(--layout-debug-height, 100px);
   }
 }
 
@@ -579,4 +579,105 @@ body {
      tooltip can explain why (disabled buttons still ignore clicks) */
   pointer-events: auto;
   cursor: not-allowed;
+}
+
+/* ------------------------------------------------------------------
+   Adjustable layout: drag bars between panels (see js/layout.js)
+   ------------------------------------------------------------------ */
+
+/* A height the user dragged to wins over the automatic run/gamepad shrink */
+#editor.user-sized {
+  height: var(--layout-editor-height) !important;
+  min-height: 0 !important;
+}
+
+.layout-gutter {
+  position: relative;
+  touch-action: none;
+  outline: none;
+}
+
+/* The visible grip: a short rounded bar in the middle of the gutter */
+.layout-gutter::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background-color: var(--bs-secondary);
+  opacity: 0.6;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+
+.layout-gutter:hover::after,
+.layout-gutter:focus-visible::after,
+.layout-gutter.active::after {
+  background-color: var(--bs-info);
+  opacity: 1;
+}
+
+/* Horizontal bars (editor / debug height) fill the 1rem gap between cards */
+.layout-gutter-y {
+  height: 1rem;
+  cursor: row-resize;
+}
+
+.layout-gutter-y::after {
+  width: 48px;
+  height: 4px;
+}
+
+/* Vertical bar between the two columns sits in the column gutter */
+.layout-row {
+  position: relative;
+}
+
+.layout-row > .layout-gutter-x {
+  position: absolute;
+  top: var(--bs-gutter-y);
+  bottom: 0;
+  left: var(--layout-left-col, 58.33333333%);
+  width: var(--bs-gutter-x);
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  transform: translateX(-50%);
+  cursor: col-resize;
+  z-index: 5;
+}
+
+.layout-row > .layout-gutter-x::after {
+  top: 250px; /* Level with the editor rather than the middle of a tall row */
+  width: 4px;
+  height: 48px;
+}
+
+@media (min-width: 992px) {
+  #editorColumn {
+    width: var(--layout-left-col, 58.33333333%);
+  }
+
+  #arenaColumn {
+    width: calc(100% - var(--layout-left-col, 58.33333333%));
+  }
+}
+
+/* While dragging: no text selection, no height animation, steady cursor */
+body.layout-dragging {
+  user-select: none;
+}
+
+body.layout-dragging #editor {
+  transition: none;
+}
+
+body.layout-dragging-x,
+body.layout-dragging-x * {
+  cursor: col-resize !important;
+}
+
+body.layout-dragging-y,
+body.layout-dragging-y * {
+  cursor: row-resize !important;
 }
