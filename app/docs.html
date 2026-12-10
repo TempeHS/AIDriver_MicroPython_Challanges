@@ -610,12 +610,19 @@
           content.style.display = "block";
           spinner.style.display = "none";
 
-          // The wiring GIF (for GitHub) becomes the live animation with play controls
+          // The wiring GIFs (for GitHub) become the live animations with play controls
+          const liveGuides = {
+            "ultrasonic_wiring.gif": "ultrasonic-wiring.html",
+            "screw_terminals.gif": "screw-terminals.html",
+          };
           content
-            .querySelectorAll('img[src$="ultrasonic_wiring.gif"]')
+            .querySelectorAll(
+              Object.keys(liveGuides).map((gif) => `img[src$="${gif}"]`).join(","),
+            )
             .forEach((img) => {
+              const gif = img.getAttribute("src").split("/").pop();
               const frame = document.createElement("iframe");
-              frame.src = "ultrasonic-wiring.html#embed";
+              frame.src = `${liveGuides[gif]}#embed`;
               frame.title = img.alt;
               frame.loading = "lazy";
               frame.style.cssText =

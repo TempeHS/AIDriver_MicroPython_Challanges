@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screw Terminal Wiring</title>
+<meta name="claude:search" content="A step-by-step animated guide to wiring the six-way screw terminal on the AIDriver motor shield: the right motor to A+ and A-, the left motor to B+ and B-, and the 6xAA battery pack to VIN and GND. Each wire draws itself into its terminal while a cut-away close-up shows the screw clamping the bare wire, with a checklist and a page of common wiring mistakes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Same look as ultrasonic-wiring.html: a calm kit instruction card, one wire per step.
+   The board, terminal block and parts are drawn large; each wire draws itself into its hole;
+   a cut-away close-up shows the screw clamping the bare wire. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#14181c,#e9eef2);--soft:light-dark(#5a636b,#a5b0b9);--panel:light-dark(#f2f5f8,#182027);--line:light-dark(#d5dce2,#2c3741);--case:light-dark(#ffffff,#9aa5af);--hi:#ffc400;--bad:#e8590c;--board:#1f2226;--btn:#1b5e8c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.lede{margin:0;color:var(--soft);max-width:62ch}
+.stage{margin:18px 0 0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto;max-height:72svh}
+.panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 32px;margin-top:18px;align-items:start}
+.count{color:var(--soft);font-weight:700;margin:0}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:2px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:.8em;white-space:nowrap}
+.chip i{width:26px;height:10px;border-radius:5px;display:inline-block;box-shadow:0 0 0 2px var(--case),0 0 0 3px var(--line)}
+.arrow{color:var(--soft)}
+.body p{margin:0 0 10px;max-width:65ch}
+.note{border-left:5px solid var(--hi);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0 0;max-width:65ch}
+.note.warn{border-color:var(--bad)}
+.note b{display:block}
+.body ul{margin:6px 0 0;padding-left:1.2em}
+.body li{margin:4px 0}
+.ctrl{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--soft)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.primary{background:var(--btn);border-color:var(--btn);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.steps button{padding:6px 12px;font-size:15px;min-height:40px}
+.steps button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mist button[aria-pressed=true]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.mist{display:none}
+.mist.on{display:flex}
+.ref{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}
+.ref h3{font-size:22px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft)}
+td.pin{font-weight:700;white-space:nowrap}
+.small{font-size:14px;color:var(--soft);margin:10px 0 0}
+svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+.silk{fill:#fff;font-weight:700;font-size:12px}
+.silk.big{font-size:17px;letter-spacing:.03em}
+.part{fill:var(--ink);font-weight:700;font-size:16px}
+.case{stroke:var(--case);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.wire{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lens-ring{fill:none;stroke:var(--hi);stroke-width:4}
+.lens-bg{fill:var(--bg)}
+.lens-cap{fill:var(--ink);font-weight:700;font-size:15px;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.lens-note{fill:var(--ink);font-weight:700;font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.lead{stroke:var(--hi);stroke-width:3;fill:none}
+.lead-case{stroke:var(--case);stroke-width:7;fill:none}
+@media(max-width:600px){th,td{padding:6px 4px}table{min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:400;text-align:left}}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+.full{display:none}
+/* embed mode (#embed): the diagram and a compact control bar only, for iframes */
+.embed .wrap{padding:0;max-width:none}
+.embed h1,.embed .lede,.embed .ref,.embed #text,.embed #count,.embed #replay,.embed .steps,.embed .mist{display:none}
+.embed .stage{margin:0;border-radius:10px}
+.embed .stage svg{max-height:none}
+.embed .panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:8px}
+.embed .body{order:2;flex:1 1 auto}
+.embed .ctrl{order:1}
+.embed h2{font-size:20px;margin:0}
+.embed .full{display:inline;order:3;font-size:15px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="wrap" id="main">
+  <h1>Wiring the screw terminals</h1>
+  <p class="lede">Connect the two motors and the battery pack to the six-way screw terminal on the motor shield, one wire at a time. Follow the yellow circles: they mark the hole each wire goes into.</p>
+
+  <figure class="stage" id="stage">
+    <svg id="svg" viewBox="0 0 1010 640" role="img" aria-labelledby="svgTitle">
+      <title id="svgTitle">Wiring diagram: right motor to A+ and A−, left motor to B+ and B−, battery pack to VIN and GND, on the motor shield's six-way screw terminal</title>
+      <defs>
+        <clipPath id="clipL"><circle cx="150" cy="290" r="112"/></clipPath>
+      </defs>
+      <g id="world"></g>
+      <g id="lens"></g>
+    </svg>
+  </figure>
+
+  <section class="panel">
+    <div class="body" aria-live="polite">
+      <p class="count" id="count"></p>
+      <h2 id="head"></h2>
+      <div id="text"></div>
+    </div>
+    <div class="ctrl">
+      <div class="row">
+        <button id="back" type="button">Back</button>
+        <button id="next" type="button" class="primary">Next</button>
+        <button id="replay" type="button">Replay</button>
+        <button id="play" type="button">Play all</button>
+      </div>
+      <div class="row steps" id="steps" aria-label="Steps"></div>
+      <div class="row mist" id="mist" aria-label="Mistakes"></div>
+    </div>
+    <a class="full" href="screw-terminals.html" target="_blank" rel="noopener">Open full guide</a>
+  </section>
+
+  <section class="ref">
+    <h3>The six connections</h3>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Terminal</th><th>Wire</th><th>From</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="pin" data-l="Terminal">GND</td><td data-l="Wire">Black</td><td data-l="From">Battery pack</td><td data-l="What it does">Battery negative (−).</td></tr>
+          <tr><td class="pin" data-l="Terminal">VIN</td><td data-l="Wire">Red</td><td data-l="From">Battery pack</td><td data-l="What it does">Battery positive (+). Powers the board and motors.</td></tr>
+          <tr><td class="pin" data-l="Terminal">A+</td><td data-l="Wire">Red</td><td data-l="From">Right motor</td><td data-l="What it does">Motor channel A, the right wheel.</td></tr>
+          <tr><td class="pin" data-l="Terminal">A−</td><td data-l="Wire">Black</td><td data-l="From">Right motor</td><td data-l="What it does">Motor channel A, the right wheel.</td></tr>
+          <tr><td class="pin" data-l="Terminal">B+</td><td data-l="Wire">Red</td><td data-l="From">Left motor</td><td data-l="What it does">Motor channel B, the left wheel.</td></tr>
+          <tr><td class="pin" data-l="Terminal">B−</td><td data-l="Wire">Black</td><td data-l="From">Left motor</td><td data-l="What it does">Motor channel B, the left wheel.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">The terminals are printed on the board next to the green block, in this order from the end nearest the board's edge: GND, VIN, A+, A−, B+, B−. Your wires may be different colours: what matters is which terminal each wire goes into.</p>
+  </section>
+</main>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EMBED = location.hash === '#embed';
+document.documentElement.classList.toggle('embed', EMBED);
+
+// ---- terminal block ----
+const PY = i => 180 + 50 * i;              // centre of terminal i (0 = GND at the top)
+const HOLE_X = 410, SCREW_X = 364;
+const LABELS = ['GND', 'VIN', 'A+', 'A−', 'B+', 'B−'];
+const RED = '#e03131', BLACK = '#25262b';
+
+// ---- wires: where each leaves its part, the lane it turns down/up in, and its terminal ----
+const W = {
+  ap: {from: 'rm', col: RED,   ex: 712, ey: 280, lane: 640, hole: 2, name: 'Red'},
+  an: {from: 'rm', col: BLACK, ex: 712, ey: 304, lane: 600, hole: 3, name: 'Black'},
+  bp: {from: 'lm', col: RED,   ex: 712, ey: 470, lane: 620, hole: 4, name: 'Red'},
+  bn: {from: 'lm', col: BLACK, ex: 712, ey: 494, lane: 580, hole: 5, name: 'Black'},
+  vin: {from: 'bat', col: RED,   ex: 700, ey: 104, lane: 590, hole: 1, name: 'Red'},
+  gnd: {from: 'bat', col: BLACK, ex: 700, ey: 78,  lane: 560, hole: 0, name: 'Black'}
+};
+const ORDER = ['ap', 'an', 'bp', 'bn', 'vin', 'gnd'];
+
+function route(w, hole, lane = w.lane) {
+  const y = PY(hole);
+  if (w.ey === y) return [[w.ex, w.ey], [HOLE_X, y]];
+  return [[w.ex, w.ey], [lane, w.ey], [lane, y], [HOLE_X, y]];
+}
+function rounded(pts, r) {
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], [cx, cy] = pts[i + 1];
+    const l1 = Math.hypot(bx - ax, by - ay), l2 = Math.hypot(cx - bx, cy - by);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    d += ` L${bx - (bx - ax) / l1 * rr} ${by - (by - ay) / l1 * rr} Q${bx} ${by} ${bx + (cx - bx) / l2 * rr} ${by + (cy - by) / l2 * rr}`;
+  }
+  const e = pts[pts.length - 1];
+  return d + ` L${e[0]} ${e[1]}`;
+}
+
+// ---- static drawing ----
+function boardSvg() {
+  let s = `<rect x="20" y="30" width="430" height="580" rx="18" fill="var(--board)"/>
+  <rect x="20" y="30" width="430" height="580" rx="18" fill="none" stroke="#555b62" stroke-width="3"/>`;
+  // a few board details so it reads as a circuit board
+  s += `<rect x="70" y="470" width="120" height="70" rx="4" fill="#0b0b0b"/>`;
+  for (let i = 0; i < 8; i++) s += `<rect x="${78 + i * 14}" y="462" width="6" height="8" fill="#9aa2aa"/><rect x="${78 + i * 14}" y="540" width="6" height="8" fill="#9aa2aa"/>`;
+  s += `<rect x="44" y="60" width="16" height="230" rx="2" fill="#0b0b0b"/><rect x="44" y="330" width="16" height="200" rx="2" fill="#0b0b0b"/>`;
+  s += `<text class="silk" x="235" y="590" text-anchor="middle" opacity=".75">AIDriver motor shield</text>`;
+  // terminal block: green housing, ribs between positions, wire openings on the right
+  s += `<rect x="334" y="150" width="78" height="310" rx="6" fill="#6cc58a" stroke="#2e7d4a" stroke-width="2.5"/>`;
+  for (let i = 1; i < 6; i++) s += `<line x1="336" y1="${PY(i) - 25}" x2="410" y2="${PY(i) - 25}" stroke="#2e7d4a" stroke-width="2"/>`;
+  LABELS.forEach((nm, i) => {
+    s += `<rect x="398" y="${PY(i) - 10}" width="14" height="20" rx="2" fill="#163d25"/>`;
+    s += `<text class="silk big" x="322" y="${PY(i) + 6}" text-anchor="end">${nm}</text>`;
+  });
+  return s;
+}
+function batterySvg() {
+  let s = `<rect x="700" y="36" width="280" height="112" rx="8" fill="#1b1d20" stroke="#555b62" stroke-width="2.5"/>`;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+    const x = 716 + c * 86, y = 50 + r * 46;
+    s += `<rect x="${x}" y="${y}" width="76" height="36" rx="8" fill="#3d7fbf"/><rect x="${x + 62}" y="${y + 4}" width="14" height="28" rx="5" fill="#c9ced3"/>`;
+  }
+  return s + `<text class="part" x="840" y="172" text-anchor="middle">6 × AA battery pack</text>`;
+}
+function motorSvg(y, label) {
+  return `<rect x="712" y="${y - 6}" width="10" height="8" fill="#c9a227"/><rect x="712" y="${y + 18}" width="10" height="8" fill="#c9a227"/>
+  <rect x="720" y="${y - 22}" width="92" height="64" rx="14" fill="#c9ced3" stroke="#7b858e" stroke-width="2"/>
+  <rect x="806" y="${y - 30}" width="160" height="80" rx="6" fill="#f2c230" stroke="#b38b12" stroke-width="2"/>
+  <circle cx="912" cy="${y + 10}" r="13" fill="#fff" stroke="#b38b12" stroke-width="2"/><rect x="906" y="${y + 3}" width="12" height="14" fill="#f2c230"/>
+  <text class="part" x="843" y="${y + 74}" text-anchor="middle">${label}</text>`;
+}
+const STATIC = boardSvg() + batterySvg() + motorSvg(282, 'Right motor (A)') + motorSvg(472, 'Left motor (B)');
+
+// ---- timing (seconds into a step) ----
+const INS = [0.3, 1.6], TIGHT = [1.8, 3.0], LOOSEN = [0.6, 2.0];
+const STEP_DUR = 4.4, CHECK_DUR = 5.0;
+const ease = (t, [a, b]) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return 1 - (1 - k) ** 3; };
+
+// ---- steps ----
+const chip = (col, label) => `<span class="chip"><i style="background:${col}"></i>${label}</span>`;
+const pair = (k, a) => `${chip(W[k].col, a)} <span class="arrow">→</span> <span class="chip">${LABELS[W[k].hole]}</span>`;
+const STEPS = [
+  {nav: 'Prepare', count: 'Before you start', head: 'Find the terminal and open the screws', prep: true,
+   text: `<p>Take the batteries out of the pack. Find the green six-way screw terminal on the motor shield. The labels printed next to it read <b>GND, VIN, A+, A−, B+, B−</b>.</p>
+   <p>Turn each screw <b>anticlockwise</b> a few turns with a small flat screwdriver to open the clamp inside. Check each wire end has about <b>5 mm of bare metal</b>, with the strands twisted together.</p>
+   <div class="note"><b>Don't unscrew them all the way</b>A few turns is enough. If a screw comes out, the clamp inside can fall out too.</div>`},
+  {nav: 'A+', count: 'Wire 1 of 6', head: pair('ap', 'Right motor red'), add: 'ap',
+   text: `<p>The right motor goes to channel <b>A</b>. Push its <b>red</b> wire into the <b>A+</b> hole until the bare metal is hidden, then turn the screw <b>clockwise</b> until it is firm.</p>
+   <div class="note"><b>Firm, not forced</b>Stop turning when the screw gets tight. Over-tightening can strip the screw or cut the wire.</div>`},
+  {nav: 'A−', count: 'Wire 2 of 6', head: pair('an', 'Right motor black'), add: 'an',
+   text: `<p>The right motor's <b>black</b> wire goes into <b>A−</b>, the next hole along. Push it in and tighten the screw.</p>
+   <p>Give each wire a gentle tug after tightening. It shouldn't move.</p>`},
+  {nav: 'B+', count: 'Wire 3 of 6', head: pair('bp', 'Left motor red'), add: 'bp',
+   text: `<p>The left motor goes to channel <b>B</b>. Its <b>red</b> wire goes into <b>B+</b>.</p>`},
+  {nav: 'B−', count: 'Wire 4 of 6', head: pair('bn', 'Left motor black'), add: 'bn',
+   text: `<p>The left motor's <b>black</b> wire goes into <b>B−</b>, the last hole, at the end furthest from the board's edge.</p>`},
+  {nav: 'VIN', count: 'Wire 5 of 6', head: pair('vin', 'Battery red'), add: 'vin',
+   text: `<p>The battery wires go in last, so nothing has power while you work. The battery pack's <b>red</b> wire goes into <b>VIN</b>.</p>
+   <div class="note warn"><b>Batteries out</b>Keep the batteries out of the pack until all six wires are in and checked.</div>`},
+  {nav: 'GND', count: 'Wire 6 of 6', head: pair('gnd', 'Battery black'), add: 'gnd',
+   text: `<p>The battery pack's <b>black</b> wire goes into <b>GND</b>, the hole at the end nearest the board's edge.</p>`},
+  {nav: 'Check', count: 'Check your wiring', head: 'All six wires connected', check: true,
+   text: `<ul>
+     <li>Right motor: <b>red → A+</b>, <b>black → A−</b>.</li>
+     <li>Left motor: <b>red → B+</b>, <b>black → B−</b>.</li>
+     <li>Battery pack: <b>red → VIN</b>, <b>black → GND</b>.</li>
+     <li>Every screw is tight and every wire stays put when you tug it gently.</li>
+     <li>No bare metal showing outside the block, and no stray strands touching the next wire.</li>
+   </ul>`},
+  {nav: 'Mistakes', count: 'Common mistakes', head: '', mistakes: true, text: ''}
+];
+const LAST_PLAYED = 7; // Play runs Prepare → Check; Mistakes is visited by hand
+const MISTAKES = {
+  power: {label: 'Battery wires swapped', alt: {vin: 0, gnd: 1}, bad: ['vin', 'gnd'],
+    head: 'Battery red and black swapped',
+    text: `<p>The red battery wire is in GND and the black one is in VIN, so the board gets power the wrong way round. This can damage the motor shield or the board underneath it.</p>
+    <div class="note warn"><b>Fix</b>Take the batteries out first. Then swap the two battery wires: red into VIN, black into GND.</div>`},
+  pair: {label: 'One motor’s wires swapped', alt: {ap: 3, an: 2}, bad: ['ap', 'an'],
+    head: 'Right motor red and black swapped',
+    text: `<p>The right motor's red wire is in A− and black is in A+, so the right wheel turns the wrong way. In the hardware test the robot spins on the spot when it should drive forward, and drives in a line when it should rotate.</p>
+    <div class="note"><b>Fix</b>Swap that motor's two wires: red into A+, black into A−. The same goes for the left motor and B+ and B−.</div>`},
+  sides: {label: 'Left and right motors swapped', alt: {ap: 4, an: 5, bp: 2, bn: 3}, lanes: {ap: 520, an: 545, bp: 665, bn: 640}, bad: ['ap', 'an', 'bp', 'bn'],
+    head: 'Right motor in B, left motor in A',
+    text: `<p>The two motors are on each other's channels. In the hardware test the robot drives backward when it should drive forward, and forward when it should drive backward.</p>
+    <div class="note"><b>Fix</b>Move the right motor's wires to A+ and A−, and the left motor's wires to B+ and B−.</div>`},
+  short: {label: 'Screw on the plastic', alt: {}, bad: ['ap'], lens: 'insulation',
+    head: 'The screw is clamping the plastic',
+    text: `<p>Not enough bare wire went into the hole, so the clamp is pressing on the plastic coating instead of the metal. The motor doesn't run, or runs on and off when the robot moves.</p>
+    <div class="note"><b>Fix</b>Loosen the screw, strip the wire back to about 5 mm of bare metal, push it in until the plastic touches the block, and tighten again.</div>`}
+};
+
+// ---- render ----
+const world = document.getElementById('world'), lensG = document.getElementById('lens');
+let cur = 0, mis = 'power', t0 = performance.now(), frozen = null, playT = 0;
+
+// screw slot angle (degrees) and how tight it is (0 open .. 1 tight) for terminal i
+function screwState(st, t, i, holeOf) {
+  if (st.prep) { const e = reduce ? 1 : ease(t, LOOSEN); return {a: 30 - 720 * e, tight: 1 - e}; }
+  if (st.check || st.mistakes) return {a: 30, tight: 1};
+  const idx = ORDER.indexOf(st.add);
+  const done = ORDER.slice(0, idx).map(k => holeOf[k]);
+  if (done.includes(i)) return {a: 30, tight: 1};
+  if (holeOf[st.add] === i) { const e = reduce ? 1 : ease(t, TIGHT); return {a: 30 + 720 * e, tight: e}; }
+  return {a: 30, tight: 0};
+}
+function screwSvg(i, s) {
+  const y = PY(i), r = (s.a * Math.PI) / 180, dx = Math.cos(r) * 11, dy = Math.sin(r) * 11;
+  return `<circle cx="${SCREW_X}" cy="${y}" r="18" fill="#4ea56d"/>
+  <circle cx="${SCREW_X}" cy="${y}" r="14" fill="#c9ced3" stroke="#7b858e" stroke-width="2"/>
+  <line x1="${SCREW_X - dx}" y1="${y - dy}" x2="${SCREW_X + dx}" y2="${y + dy}" stroke="#3f454b" stroke-width="4" stroke-linecap="round"/>`;
+}
+
+function frame(t, g) {
+  const st = STEPS[cur];
+  const m = st.mistakes ? MISTAKES[mis] : null;
+  const holeOf = Object.assign({}, ...ORDER.map(k => ({[k]: W[k].hole})), m ? m.alt : {});
+  const shown = st.prep ? [] : st.add ? ORDER.slice(0, ORDER.indexOf(st.add) + 1) : ORDER;
+  const pulse = reduce ? 0.5 : 0.5 - 0.5 * Math.cos((g / 1.4) * 2 * Math.PI);
+
+  // wires: the new one draws itself from its part into the hole
+  let wires = '';
+  shown.forEach(k => {
+    const w = W[k], d = rounded(route(w, holeOf[k], (m && m.lanes && m.lanes[k]) || w.lane), 14);
+    let dash = '';
+    if (k === st.add && !reduce) {
+      const L = pathLen(d), e = ease(t, INS);
+      dash = ` stroke-dasharray="${L} ${L + 40}" stroke-dashoffset="${L * (1 - e)}"`;
+    }
+    wires += `<path class="case" d="${d}" stroke-width="13"${dash}/><path class="wire" d="${d}" stroke="${w.col}" stroke-width="8"${dash}/>`;
+  });
+
+  let screws = '';
+  LABELS.forEach((_, i) => screws += screwSvg(i, screwState(st, t, i, holeOf)));
+
+  // highlights: a pulsing ring on the target hole and a coloured tag behind its label
+  const ring = (x, y, col, r) => `<circle cx="${x}" cy="${y}" r="${r - 1 + 4 * pulse}" fill="none" stroke="${col}" stroke-width="4"/>`;
+  const tag = (i, col, ink) => `<g opacity="${pulse}"><rect x="${322 - LABELS[i].length * 11 - 8}" y="${PY(i) - 13}" width="${LABELS[i].length * 11 + 16}" height="26" rx="7" fill="${col}"/>
+    <text class="silk big" x="322" y="${PY(i) + 6}" text-anchor="end" style="fill:${ink}">${LABELS[i]}</text></g>`;
+  let marks = '';
+  if (st.prep) LABELS.forEach((_, i) => marks += tag(i, 'var(--hi)', '#14181c') + ring(SCREW_X, PY(i), 'var(--hi)', 20));
+  if (st.add) {
+    const w = W[st.add];
+    marks += tag(w.hole, 'var(--hi)', '#14181c') + ring(HOLE_X + 4, PY(w.hole), 'var(--hi)', 15) + ring(w.ex, w.ey, 'var(--hi)', 11);
+  }
+  if (m) m.bad.forEach(k => {
+    const i = holeOf[k];
+    marks += tag(i, 'var(--bad)', '#fff') + ring(HOLE_X + 4, PY(i), 'var(--bad)', 13);
+    if (!m.lens) marks += `<g transform="translate(${HOLE_X + 34} ${PY(i) - 16})"><circle r="10" fill="var(--bad)" stroke="var(--case)" stroke-width="2"/><path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
+  });
+  world.innerHTML = STATIC + wires + screws + marks;
+  lensG.innerHTML = lensSvg(st, m, t, holeOf);
+}
+
+// path length without touching the live DOM each frame
+const lenCache = new Map();
+const measure = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+function pathLen(d) {
+  if (!lenCache.has(d)) {
+    measure.setAttribute('d', d);
+    if (!measure.isConnected) { measure.setAttribute('visibility', 'hidden'); document.getElementById('svg').appendChild(measure); }
+    lenCache.set(d, measure.getTotalLength());
+  }
+  return lenCache.get(d);
+}
+
+// ---- close-up: a cut-away of one terminal, the screw pressing a plate onto the bare wire ----
+const LX = 150, LY = 290, LR = 112, LS = 0.8;   // lens centre, radius, drawing scale
+function lensSvg(st, m, t, holeOf) {
+  let col = RED, insert = 1, s = {a: 30, tight: 1}, bare = 40, note = '', wireOn = true, dir = 0;
+  if (st.prep) {
+    const e = reduce ? 1 : ease(t, LOOSEN);
+    s = {a: 30 - 720 * e, tight: 1 - e}; insert = 0.59;  // stripped end waiting just outside the block
+    note = 'Strip 5 mm'; dir = e > 0 && e < 1 ? -1 : 0;
+  } else if (st.add) {
+    col = W[st.add].col;
+    insert = reduce ? 1 : ease(t, INS);
+    const e = reduce ? 1 : ease(t, TIGHT); s = {a: 30 + 720 * e, tight: e};
+    dir = e > 0 && e < 1 ? 1 : 0;
+  } else if (m && m.lens === 'insulation') {
+    bare = 8; insert = 1;
+  } else {
+    wireOn = st.check || !!m; col = BLACK;
+    if (m) col = W[m.bad[0]].col;
+  }
+  // geometry in lens coordinates (0,0 = lens centre)
+  const plateY = -4 + 22 * s.tight;           // top of the pressure plate
+  const tipX = m && m.lens === 'insulation' ? 0 : 150 - 150 * insert;   // bare tip position
+  const wx = tipX + bare;                      // where the plastic starts
+  const headTop = plateY - 58;
+  const slotW = 4 + 16 * Math.abs(Math.cos((s.a * Math.PI) / 180));
+  const bad = m && m.lens === 'insulation';
+  let g = `<rect x="-104" y="-96" width="152" height="190" rx="8" fill="#6cc58a" stroke="#2e7d4a" stroke-width="3"/>
+    <rect x="-52" y="-96" width="60" height="62" fill="#3f8f5c"/>
+    <rect x="-80" y="-20" width="128" height="78" fill="#1f4a30"/>
+    <rect x="-40" y="56" width="14" height="80" fill="#c9a227"/>
+    <rect x="-80" y="44" width="110" height="12" fill="#c9a227"/>`;
+  if (wireOn) {
+    g += `<rect x="${wx}" y="22" width="${220 - wx}" height="20" rx="6" fill="${col}" stroke="var(--case)" stroke-width="2"/>`;
+    g += `<rect x="${tipX}" y="26" width="${bare + 4}" height="18" fill="#d08a3a"/>`;
+    for (let k = 0; k < 3; k++) g += `<line x1="${tipX}" y1="${30 + k * 5}" x2="${tipX + bare}" y2="${30 + k * 5}" stroke="#a5651f" stroke-width="1.5"/>`;
+  }
+  g += `<rect x="-80" y="${plateY}" width="110" height="12" fill="#b8c0c8" stroke="#7b858e" stroke-width="1.5"/>
+    <rect x="-32" y="${headTop + 14}" width="20" height="${plateY - headTop - 14}" fill="#9aa2aa"/>`;
+  for (let y = headTop + 20; y < plateY - 2; y += 6) g += `<line x1="-32" y1="${y}" x2="-12" y2="${y + 3}" stroke="#6f777f" stroke-width="1.5"/>`;
+  g += `<rect x="-48" y="${headTop}" width="52" height="16" rx="4" fill="#c9ced3" stroke="#7b858e" stroke-width="2"/>
+    <rect x="${-22 - slotW / 2}" y="${headTop}" width="${slotW}" height="7" fill="#3f454b"/>`;
+  if (dir) {   // curved arrow over the screw: clockwise tightens, anticlockwise loosens
+    const y = headTop - 14;
+    g += `<path d="M-50 ${y + 6} Q-22 ${y - 18} 6 ${y + 6}" fill="none" stroke="var(--hi)" stroke-width="4" stroke-linecap="round"/>
+      <path d="${dir > 0 ? `M6 ${y + 6} l-11 -2 M6 ${y + 6} l1 -11` : `M-50 ${y + 6} l11 -2 M-50 ${y + 6} l-1 -11`}" stroke="var(--hi)" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  if (note) g += `<path d="M${tipX} 8V18M${tipX + bare} 8V18M${tipX} 13H${tipX + bare}" stroke="var(--ink)" stroke-width="2"/><text class="lens-note" x="${tipX + bare / 2}" y="2" text-anchor="middle">${note}</text>`;
+  if (bad) g += `<g transform="translate(70 -10)"><circle r="12" fill="var(--bad)" stroke="var(--case)" stroke-width="2"/><path d="M-5 -5L5 5M5 -5L-5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
+  g += `<text class="lens-note" x="-20" y="100">to the board</text>`;
+
+  return `<g clip-path="url(#clipL)"><circle class="lens-bg" cx="${LX}" cy="${LY}" r="${LR}"/>
+    <g transform="translate(${LX} ${LY}) scale(${LS})">${g}</g></g>
+    <circle class="${bad ? '' : 'lens-ring'}" cx="${LX}" cy="${LY}" r="${LR}" fill="none" stroke="${bad ? 'var(--bad)' : ''}" stroke-width="4"/>
+    <text class="lens-cap" x="${LX}" y="${LY + LR + 24}" text-anchor="middle">Inside the terminal</text>
+    ${dir ? `<text class="lens-cap" x="${LX}" y="${LY + LR + 46}" text-anchor="middle">${dir > 0 ? 'Clockwise to tighten' : 'Anticlockwise to open'}</text>` : ''}`;
+}
+
+// ---- animation loop ----
+function loop(now) {
+  const t = frozen ? frozen.t : (now - t0) / 1000;
+  frame(t, frozen ? frozen.t : now / 1000);
+  if (!frozen && !reduce) requestAnimationFrame(loop);
+}
+
+// ---- UI ----
+const $ = id => document.getElementById(id);
+$('steps').innerHTML = STEPS.map((s, i) => `<button type="button" data-i="${i}">${s.nav}</button>`).join('');
+$('mist').innerHTML = Object.entries(MISTAKES).map(([k, v]) => `<button type="button" data-m="${k}">${v.label}</button>`).join('');
+
+function updateUi() {
+  const st = STEPS[cur], m = st.mistakes ? MISTAKES[mis] : null;
+  $('count').textContent = st.count;
+  $('head').innerHTML = m ? m.head : st.head;
+  $('text').innerHTML = m ? m.text : st.text;
+  $('back').disabled = cur === 0;
+  $('next').disabled = cur === STEPS.length - 1;
+  $('replay').disabled = !(st.add || st.prep);
+  $('mist').classList.toggle('on', !!m);
+  document.querySelectorAll('#steps button').forEach(b => b.setAttribute('aria-current', +b.dataset.i === cur ? 'step' : 'false'));
+  document.querySelectorAll('#mist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mis));
+}
+function go(i, fromPlay) {
+  if (!fromPlay) stopPlay();
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  t0 = performance.now();
+  updateUi();
+  if (reduce) frame(99, 0);
+}
+const PLAY = EMBED ? 'Play' : 'Play all', STOP = EMBED ? 'Pause' : 'Stop';
+function stopPlay() { clearTimeout(playT); playT = 0; $('play').textContent = PLAY; }
+// Embedded, the animation loops back to the start; on the full page it stops at Check
+function playStep() {
+  if (cur >= LAST_PLAYED && !EMBED) { stopPlay(); return; }
+  go(cur >= LAST_PLAYED ? 0 : cur + 1, true);
+  playT = setTimeout(playStep, (cur === LAST_PLAYED ? CHECK_DUR : STEP_DUR) * 1000);
+}
+function startPlay(fromStart) {
+  $('play').textContent = STOP;
+  if (fromStart) cur = -1;
+  playStep();
+}
+$('back').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('replay').onclick = () => go(cur);
+$('play').onclick = () => {
+  if (playT) { stopPlay(); return; }
+  startPlay(!EMBED || cur >= LAST_PLAYED);
+};
+$('steps').onclick = e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); };
+$('mist').onclick = e => { const b = e.target.closest('button'); if (b) { mis = b.dataset.m; updateUi(); if (reduce) frame(99, 0); } };
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+$('play').textContent = PLAY;
+
+// ?t=seconds (for making the GIF): show the exact frame at that point in the embedded loop
+const q = new URLSearchParams(location.search);
+if (q.has('t')) {
+  const T = +q.get('t');
+  let s = 0, start = 0;
+  while (s < LAST_PLAYED && T >= start + STEP_DUR) { start += STEP_DUR; s++; }
+  cur = s; updateUi();
+  frozen = {t: T - start};
+  frame(frozen.t, T);
+} else {
+  updateUi();
+  if (reduce) frame(99, 0); else requestAnimationFrame(loop);
+  if (EMBED && !reduce) startPlay(true);
+}
+}
+</script>
+</body>
+</html>

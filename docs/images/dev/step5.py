@@ -90,7 +90,7 @@ def panel(explode):
     o = (BL[0] + pad_l, BL[1] - y0 + pad_t)
     e = 24.0 if explode else 0.0
     # left wheel (far side): behind the bracket, the motor and the board
-    lay, wz, wx = wheel_layer(o, (-14.5 - e, SHAFT_Y, SHAFT_Z), -1, cv.size)
+    lay, wz, wx = wheel_layer(o, (-14.5 - e, SHAFT_Y, SHAFT_Z), +1, cv.size)   # hub faces its motor (inwards)
     front = Image.new("L", cv.size, 0)
     lf = left_front_mask((BL[0], BL[1] - y0))
     front.paste(lf, (pad_l, pad_t))
@@ -99,7 +99,7 @@ def panel(explode):
     lay.putalpha(ImageChops.multiply(lay.getchannel("A"), ImageChops.invert(hide)))
     cv.alpha_composite(lay)
     # right wheel (near side): in front of everything
-    lay2, _, _ = wheel_layer(o, (124.0 + e, SHAFT_Y, SHAFT_Z), +1, cv.size)
+    lay2, _, _ = wheel_layer(o, (124.0 + e, SHAFT_Y, SHAFT_Z), -1, cv.size)   # hub faces its motor (inwards)
     cv.alpha_composite(lay2)
     if explode:
         dr = ImageDraw.Draw(cv)

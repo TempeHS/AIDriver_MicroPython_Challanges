@@ -71,7 +71,18 @@
 
 **Connect the wires to the screw terminals.**
 
-![Screw terminals visual](images/screw_terminals.png "Screw terminals visual")
+[![Animation of the motor and battery wires being connected to the screw terminals, one wire at a time](images/screw_terminals.gif "Click for play controls")](https://tempehs.github.io/AIDriver_MicroPython_Challanges/screw-terminals.html)
+
+Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the screw. Keep the batteries out of the pack until all six wires are in.
+
+| Terminal | Wire                |
+| -------- | ------------------- |
+| GND      | Battery pack, black |
+| VIN      | Battery pack, red   |
+| A+       | Right motor, red    |
+| A−       | Right motor, black  |
+| B+       | Left motor, red     |
+| B−       | Left motor, black   |
 
 ## Step 10
 
