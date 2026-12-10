@@ -2,8 +2,9 @@
  * Frog Hop - blocks to AIDriver Python
  *
  * Turns a program tree (see ast.js) into Python for the AIDriver robot, in
- * the style of the challenge starter code: my_robot, hold_state, counter
- * while-loops and helper functions. Also records which lines each block
+ * the style of the challenge starter code: plain AIDriver calls
+ * (my_robot.drive_forward, hold_state, my_robot.brake) and counter
+ * while-loops. Each move block writes the robot calls in full. Also records which lines each block
  * wrote, so a block and its Python can be highlighted together.
  */
 
@@ -165,17 +166,6 @@ const FrogPython = (function () {
       emit("");
     }
 
-    const helper = (name, motorLine, timeVar) => {
-      emit(`def ${name}():`);
-      emit(motorLine, null, 1);
-      emit(`hold_state(${timeVar})`, null, 1);
-      emit("my_robot.brake()", null, 1);
-      emit("");
-    };
-    if (used.hop) helper("hop", "my_robot.drive_forward(wheel_speed, wheel_speed)", "hop_time");
-    if (used.turnLeft) helper("turn_left", "my_robot.rotate_left(turn_speed)", "turn_time");
-    if (used.turnRight) helper("turn_right", "my_robot.rotate_right(turn_speed)", "turn_time");
-
     const setupLines = lines.length;
 
     const block = (list, depth, scope) => {
@@ -189,10 +179,15 @@ const FrogPython = (function () {
     const statement = (s, d, scope) => {
       switch (s.type) {
         case "hop":
-          emit("hop()", s.id, d);
+          // Plain AIDriver calls: drive forward for one pad's time, then stop
+          emit("my_robot.drive_forward(wheel_speed, wheel_speed)", s.id, d);
+          emit("hold_state(hop_time)", s.id, d);
+          emit("my_robot.brake()", s.id, d);
           break;
         case "turn":
-          emit(s.dir === "left" ? "turn_left()" : "turn_right()", s.id, d);
+          emit(`my_robot.rotate_${s.dir}(turn_speed)`, s.id, d);
+          emit("hold_state(turn_time)", s.id, d);
+          emit("my_robot.brake()", s.id, d);
           break;
         case "long_jump":
           emit("my_robot.drive_forward(wheel_speed, wheel_speed)", s.id, d);
@@ -289,19 +284,13 @@ const FrogPython = (function () {
   function check(program) {
     const problems = [];
     const fnNames = new Set();
-    const used = usage(program);
-    // Helper functions are only reserved when a block writes them
-    const helpers = new Set();
-    if (used.hop) helpers.add("hop");
-    if (used.turnLeft) helpers.add("turn_left");
-    if (used.turnRight) helpers.add("turn_right");
 
     const badName = (name, kind) => {
       if (!IDENTIFIER.test(name)) {
         return `The ${kind} name "${name}" can only use letters, numbers and _, and can't start with a number.`;
       }
       if (PYTHON_KEYWORDS.has(name)) return `"${name}" is a Python word, so it can't be a ${kind} name.`;
-      if (RESERVED.has(name) || helpers.has(name) || /^my_counter(_\d+)?$/.test(name)) {
+      if (RESERVED.has(name) || /^my_counter(_\d+)?$/.test(name)) {
         return `"${name}" is already used by the robot code. Pick another ${kind} name.`;
       }
       return null;

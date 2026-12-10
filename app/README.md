@@ -31,7 +31,7 @@ A browser-based robot simulator for the AIDriver MicroPython Challenges. This we
 
 ## Frog Hop (block coding)
 
-`frog.html` is a set of block-coding puzzles: students guide a frog across lily pads, and the Python panel shows the same logic as AIDriver code (`my_robot`, `hold_state`, counter `while` loops). The frog can only look straight ahead, like the robot's ultrasonic sensor, and 1 pad = 300 mm.
+`frog.html` is a set of block-coding puzzles: students guide a frog across lily pads, and the Python panel shows the same logic as AIDriver code: `my_robot.drive_forward`, `hold_state`, `my_robot.brake`, counter `while` loops. The frog can only look straight ahead, like the robot's ultrasonic sensor, and 1 pad = 300 mm.
 
 | Stage | Skill                | Levels | Prepares for     |
 | ----- | -------------------- | ------ | ---------------- |

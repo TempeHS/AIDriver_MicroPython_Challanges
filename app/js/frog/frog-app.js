@@ -67,7 +67,9 @@ const FrogApp = (function () {
       fontFamily: "'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace",
       showPrintMargin: false,
       highlightActiveLine: false,
-      wrap: false,
+      // AIDriver lines are long; wrap them (numbers stay one per real line)
+      wrap: true,
+      indentedSoftWrap: true,
     });
     editor.renderer.$cursorLayer.element.style.display = "none";
     // Clicking a line selects the block that wrote it

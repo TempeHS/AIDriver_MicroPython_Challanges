@@ -15,7 +15,7 @@ Students guide a **frog hopping across lily pads** with blocks. Each level teach
 ### Goals
 
 - Teach sequencing, loops, variables, sensing, decisions, functions, algorithms and debugging, in the order the AIDriver challenges need them.
-- Make the generated Python **valid AIDriver code** in the same style as our starter code: `my_robot`, `hold_state`, counter `while` loops, helper `def`s.
+- Make the generated Python **valid AIDriver code** in the same style as our starter code: `my_robot`, `hold_state`, counter `while` loops, and plain AIDriver calls (`my_robot.drive_forward`, `hold_state`, `my_robot.brake`) rather than made-up helpers.
 - Keep the frog's abilities close to the robot's. The frog can **only look straight ahead**, as the robot's single ultrasonic sensor does. Algorithms learned on the frog then carry over to the robot.
 - Run as part of the existing static GitHub Pages site, with no backend.
 
@@ -71,9 +71,9 @@ Each stage prepares students for one or more AIDriver challenges. Every stage en
 
 **Stage 1: Sequencing**
 1. *First Hop*: hop 3 pads to the flower. Order of steps matters.
-2. *Round the Rock*: one turn needed.
+2. *Round the Corner*: one turn needed.
 3. *Zig-Zag*: 6–8 steps. Plan the whole path before running it.
-4. *Fix the Frog*: a turn is in the wrong place.
+4. *Fix the Frog: Log in the Way*: a log blocks the path, so the frog must go round it. The starter turns too early and bonks into the log; one hop is missing.
 
 **Stage 2: Loops**
 5. *Long Log Bridge*: 8 pads, block limit 3. Introduces **repeat N times**.
@@ -99,7 +99,7 @@ Each stage prepares students for one or more AIDriver challenges. Every stage en
 19. *Misty Logs*: `if distance != -1 and distance < 300`. The exact Challenge 5 condition. Mist pads sit on straight stretches; a frog that turns on `-1` spins or splashes.
 
 **Stage 6: Functions**
-20. *What's in a Hop?*: low-level blocks appear (kick legs, wait, stop = `drive_forward`, `hold_state`, `brake`). Students build their own `hop` function and reveal that the hop block "was a function all along". Same shape as the helpers in Challenge 5's starter code.
+20. *What's in a Hop?*: low-level blocks appear (kick legs, wait, stop = `drive_forward`, `hold_state`, `brake`). Students build their own `hop` function from the same three lines every hop block wrote, so they see why functions are useful. Same shape as the functions in Challenge 5's starter code.
 
 **Stage 7: Algorithms** (only a forward sensor)
 21. *Find the Way*: a corridor with unknown turns. Turn to look, decide, repeat.
@@ -109,7 +109,7 @@ Each stage prepares students for one or more AIDriver challenges. Every stage en
 
 ## Blocks → AIDriver Python
 
-The generated program always begins with the AIDriver setup. Helper functions are only included if a block uses them. A "show setup" toggle collapses the header so early students focus on their own logic.
+The generated program always begins with the AIDriver setup and the speed and time settings the blocks use. Each move block writes the AIDriver calls in full (no helper functions), so the Python is the code students will write for the robot. A "show setup" toggle collapses the header so early students focus on their own logic.
 
 ```python
 from aidriver import AIDriver, hold_state
@@ -124,21 +124,20 @@ hop_time = 1        # Time to move one pad (300 mm)
 turn_speed = 200
 turn_time = 0.5     # Time for a 90 degree turn
 
-def hop():
-    my_robot.drive_forward(wheel_speed, wheel_speed)
-    hold_state(hop_time)
-    my_robot.brake()
-
-def turn_left():
-    my_robot.rotate_left(turn_speed)
-    hold_state(turn_time)
-    my_robot.brake()
+# hop
+my_robot.drive_forward(wheel_speed, wheel_speed)
+hold_state(hop_time)
+my_robot.brake()
+# turn left
+my_robot.rotate_left(turn_speed)
+hold_state(turn_time)
+my_robot.brake()
 ```
 
 | Block | Generated Python |
 |---|---|
-| hop | `hop()` |
-| turn left / right | `turn_left()` / `turn_right()` |
+| hop | `my_robot.drive_forward(wheel_speed, wheel_speed)` / `hold_state(hop_time)` / `my_robot.brake()` |
+| turn left / right | `my_robot.rotate_left(turn_speed)` (or `rotate_right`) / `hold_state(turn_time)` / `my_robot.brake()` |
 | long jump (n) | `my_robot.drive_forward(wheel_speed, wheel_speed)` / `hold_state(hop_time * n)` / `my_robot.brake()` |
 | look ahead | `my_robot.read_distance()` |
 | croak (text) | `print("...")` |

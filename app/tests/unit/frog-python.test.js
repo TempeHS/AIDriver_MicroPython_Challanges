@@ -30,7 +30,7 @@ describe("Generated Python", () => {
     expect(FrogPython.generate(A.program([])).code).toBe(SETUP.trimEnd() + "\n");
   });
 
-  test("hop and turn add their settings and helper functions", () => {
+  test("hop and turn are written as plain AIDriver calls, with their settings", () => {
     const { code } = FrogPython.generate(A.program([A.hop(), A.turnLeft()]));
     expect(code).toBe(
       SETUP +
@@ -41,28 +41,22 @@ describe("Generated Python", () => {
           "turn_speed = 200",
           "turn_time = 0.5     # Seconds for a 90 degree turn",
           "",
-          "def hop():",
-          "    my_robot.drive_forward(wheel_speed, wheel_speed)",
-          "    hold_state(hop_time)",
-          "    my_robot.brake()",
-          "",
-          "def turn_left():",
-          "    my_robot.rotate_left(turn_speed)",
-          "    hold_state(turn_time)",
-          "    my_robot.brake()",
-          "",
-          "hop()",
-          "turn_left()",
+          "my_robot.drive_forward(wheel_speed, wheel_speed)",
+          "hold_state(hop_time)",
+          "my_robot.brake()",
+          "my_robot.rotate_left(turn_speed)",
+          "hold_state(turn_time)",
+          "my_robot.brake()",
           "",
         ].join("\n"),
     );
+    expect(code).not.toContain("def ");
   });
 
-  test("only the helpers that are used are written", () => {
+  test("only the settings that are used are written", () => {
     const { code } = FrogPython.generate(A.program([A.turnRight()]));
-    expect(code).toContain("def turn_right():");
-    expect(code).not.toContain("def hop():");
-    expect(code).not.toContain("def turn_left():");
+    expect(code).toContain("my_robot.rotate_right(turn_speed)");
+    expect(code).toContain("turn_time");
     expect(code).not.toContain("wheel_speed");
   });
 
@@ -73,7 +67,9 @@ describe("Generated Python", () => {
         "while my_counter < 3:",
         "    my_counter_2 = 0",
         "    while my_counter_2 < 2:",
-        "        hop()",
+        "        my_robot.drive_forward(wheel_speed, wheel_speed)",
+        "        hold_state(hop_time)",
+        "        my_robot.brake()",
         "        my_counter_2 = my_counter_2 + 1",
         "    my_counter = my_counter + 1",
       ].join("\n"),
@@ -96,9 +92,13 @@ describe("Generated Python", () => {
         "while True:",
         "    distance = my_robot.read_distance()",
         "    if distance != -1 and distance < 300:",
-        "        turn_right()",
+        "        my_robot.rotate_right(turn_speed)",
+        "        hold_state(turn_time)",
+        "        my_robot.brake()",
         "    else:",
-        "        hop()",
+        "        my_robot.drive_forward(wheel_speed, wheel_speed)",
+        "        hold_state(hop_time)",
+        "        my_robot.brake()",
       ].join("\n"),
     );
   });
@@ -180,7 +180,12 @@ describe("Line map", () => {
     const gen = FrogPython.generate(A.program([loop]));
     const lineOf = (text) => gen.lines.indexOf(text) + 1;
 
-    expect(gen.lineMap[hop.id].lines).toEqual([lineOf("    hop()")]);
+    // A hop writes three lines; all three belong to its block
+    expect(gen.lineMap[hop.id].lines).toEqual([
+      lineOf("    my_robot.drive_forward(wheel_speed, wheel_speed)"),
+      lineOf("    hold_state(hop_time)"),
+      lineOf("    my_robot.brake()"),
+    ]);
     expect(gen.lineMap[loop.id].lines).toEqual([
       lineOf("my_counter = 0"),
       lineOf("while my_counter < 2:"),
@@ -188,7 +193,7 @@ describe("Line map", () => {
     ]);
     expect(gen.lineMap[loop.id].start).toBe(lineOf("my_counter = 0"));
     expect(gen.lineMap[loop.id].end).toBe(gen.lines.length);
-    expect(gen.lineToId[lineOf("    hop()") - 1]).toBe(hop.id);
+    expect(gen.lineToId[lineOf("    hold_state(hop_time)") - 1]).toBe(hop.id);
   });
 
   test("setup lines belong to no block", () => {
@@ -208,9 +213,8 @@ describe("Name checks", () => {
     expect(messages(A.program([A.set("my_counter", 0)]))[0]).toMatch(/already used/);
   });
 
-  test("hop is only taken when the hop block is used", () => {
-    expect(messages(A.program([A.call("hop")], { hop: [A.stop()] }))).toEqual([]);
-    expect(messages(A.program([A.hop()], { hop: [A.stop()] }))[0]).toMatch(/already used/);
+  test("a function can be called hop, even next to hop blocks", () => {
+    expect(messages(A.program([A.call("hop"), A.hop()], { hop: [A.stop()] }))).toEqual([]);
   });
 
   test("calls must match a function, and names can't repeat", () => {

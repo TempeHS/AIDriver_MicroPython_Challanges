@@ -55,23 +55,23 @@ const FrogLevels = (function () {
       toolbox: ["hop"],
       maxBlocks: 3,
       solution: A.program([A.hop(), A.hop(), A.hop()]),
-      pythonNote: "Each hop block becomes hop() in Python. hop() is a function that drives the robot forward for hop_time seconds and then brakes.",
+      pythonNote: "Each hop block becomes three lines of AIDriver code: drive_forward starts both wheels, hold_state waits hop_time seconds while the robot moves, and brake stops it.",
     },
     {
       id: 2,
       stage: 1,
-      title: "Round the Rock",
-      intro: "Turn blocks spin the frog a quarter turn without moving it. Get round the log.",
+      title: "Round the Corner",
+      intro: "Turn blocks spin the frog a quarter turn without moving it. Get round the corner.",
       hints: [
         "Turns are the frog's left and right, not yours. Look at which way it faces.",
         "Hop up two pads, then turn right.",
       ],
-      layouts: [["~~~~~", "~ooF~", "~o#~~", "~S~~~"]],
+      layouts: [["~~~~~", "~ooF~", "~o~~~", "~S~~~"]],
       goal: REACH_FLOWER,
       toolbox: MOVES,
       maxBlocks: 5,
       solution: A.program([A.hop(), A.hop(), A.turnRight(), A.hop(), A.hop()]),
-      pythonNote: "A turn becomes turn_right() or turn_left(). On the robot that is rotate_right(), wait turn_time seconds, then brake().",
+      pythonNote: "A turn is also three lines: rotate_right (or rotate_left) spins the robot on the spot, hold_state waits turn_time seconds, then brake stops it.",
     },
     {
       id: 3,
@@ -96,19 +96,25 @@ const FrogLevels = (function () {
     {
       id: 4,
       stage: 1,
-      title: "Fix the Frog: Wrong Turn",
-      intro: "This program has a bug. Press Step to run it one block at a time and find where it goes wrong.",
+      title: "Fix the Frog: Log in the Way",
+      intro: "A log blocks the way to the flower, so the frog has to go round it. This program tries, but it bonks into the log. Press Step to run it one block at a time and find the bug.",
       hints: [
-        "Watch where the frog is when it turns.",
-        "The frog needs to hop 3 pads before it turns left.",
+        "Watch where the frog is when it bonks. Is it past the log yet?",
+        "Going up the side of the log takes 2 hops, not 1.",
       ],
-      layouts: [["~~~~~", "~Foo~", "~~~o~", "~~~o~", "~~~S~"]],
+      layouts: [["~~F~~", "~~oo~", "~~#o~", "~~oo~", "~~S~~"]],
       goal: REACH_FLOWER,
       toolbox: MOVES,
-      maxBlocks: 6,
-      starter: A.program([A.hop(), A.hop(), A.turnLeft(), A.hop(), A.hop(), A.hop()]),
-      solution: A.program([A.hop(), A.hop(), A.hop(), A.turnLeft(), A.hop(), A.hop()]),
-      pythonNote: "A bug in the order of blocks is a bug in the order of Python lines. Stepping line by line is how you'll debug your robot too.",
+      maxBlocks: 10,
+      starter: A.program([
+        A.hop(), A.turnRight(), A.hop(), A.turnLeft(), A.hop(),
+        A.turnLeft(), A.hop(), A.turnRight(), A.hop(),
+      ]),
+      solution: A.program([
+        A.hop(), A.turnRight(), A.hop(), A.turnLeft(), A.hop(), A.hop(),
+        A.turnLeft(), A.hop(), A.turnRight(), A.hop(),
+      ]),
+      pythonNote: "A missing step in the blocks is a missing step in the Python: the robot turns too early and drives into the obstacle. Stepping line by line is how you'll debug your robot too.",
     },
 
     // ---------------- Stage 2: Loops ----------------
@@ -158,7 +164,7 @@ const FrogLevels = (function () {
       toolbox: ["hop", "turn_left", "turn_right", "repeat"],
       maxBlocks: 5,
       solution: A.program([A.repeat(4, [A.hop(), A.turnRight(), A.hop(), A.turnLeft()])]),
-      pythonNote: "The loop body is 4 lines here. The my_counter = my_counter + 1 line is added at the end of the loop body.",
+      pythonNote: "Everything for one stair is indented under the while line, so it repeats. The my_counter = my_counter + 1 line at the end counts each time round.",
     },
     {
       id: 8,
@@ -442,7 +448,7 @@ const FrogLevels = (function () {
         { hop: [A.kick(200, 200), A.wait(1), A.stop()] },
       ),
       showSetup: true,
-      pythonNote: "Your hop() is the same as the one the hop block made all along: drive_forward, hold_state, brake. Challenge 5's starter code builds its moves as functions like this.",
+      pythonNote: "Your hop() holds the same three lines every hop block wrote: drive_forward, hold_state, brake. Putting them in a function means you write them once and call them by name. Challenge 5's starter code builds its moves as functions like this.",
     },
 
     // ---------------- Stage 7: Algorithms ----------------

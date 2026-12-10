@@ -39,7 +39,7 @@ const FrogBlocks = (function () {
       previousStatement: null,
       nextStatement: null,
       colour: COLOURS.moves,
-      tooltip: "Hop one pad forward. Python: hop()",
+      tooltip: "Hop one pad forward. Python: my_robot.drive_forward, hold_state(hop_time), my_robot.brake()",
     },
     {
       type: "frog_turn",
@@ -48,7 +48,7 @@ const FrogBlocks = (function () {
       previousStatement: null,
       nextStatement: null,
       colour: COLOURS.moves,
-      tooltip: "Turn a quarter turn on the spot. Python: turn_left() or turn_right()",
+      tooltip: "Turn a quarter turn on the spot. Python: my_robot.rotate_left or rotate_right, hold_state(turn_time), my_robot.brake()",
     },
     {
       type: "frog_long_jump",

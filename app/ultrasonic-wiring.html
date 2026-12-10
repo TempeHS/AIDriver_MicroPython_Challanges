@@ -305,7 +305,7 @@ function render(animate) {
     const w = W[k], to = targets[k], p = pins[to];
     const d = rounded(route(w, to), 14);
     const isNew = k === st.add, isBad = m && m.bad.includes(k);
-    wires += `<path class="case" d="${d}" stroke-width="12"/>`;
+    wires += `<path class="case" d="${d}" stroke-width="12" data-k="${isNew ? 'new' : ''}"/>`;
     if (isNew || isBad) wires += `<path class="halo" d="${d}" stroke-width="18" style="stroke:${isBad ? 'var(--bad)' : 'var(--hi)'}" data-k="${isNew ? 'new' : ''}"/>`;
     wires += `<path class="wire" d="${d}" stroke="${w.col}" stroke-width="7" data-k="${isNew ? 'new' : ''}"/>`;
     const sxp = sx(w.from);
