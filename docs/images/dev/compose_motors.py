@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(HERE), "step_4.png")
 DST = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "step_4_motors.png")
 S = 2.0                                   # px per mm (bracket walls hug the 22.5 mm motor)
+# STROKE 0.7 gives ~1.1 px of ink per line, matching the original drawings
 C30, S30 = math.cos(math.radians(30)), math.sin(math.radians(30))
 CX, CY, WALL, PLATE = 29.45, 22.9, 3.4, 3.3   # bracket box (mm): across, deep, wall, base plate
 W, H = 22.5, 18.8
@@ -27,7 +28,7 @@ def P(o, p):
 
 def motor(origin, inverted, z0, layer, mode="front", y0=Y_GB, ts=-1, lead=22):
     svg = os.path.join(HERE, "_m.svg")
-    env = dict(os.environ, SCALE=str(S), STROKE="1.0", CANVAS=SIZE, LAYER=layer,
+    env = dict(os.environ, SCALE=str(S), STROKE="0.7", CANVAS=SIZE, LAYER=layer,
                ORIGIN=f"{origin[0]},{origin[1]}", OFFSET=f"{X_IN},{y0},{z0}", TS=str(ts), LEAD=str(lead))
     cmd = [sys.executable, os.path.join(HERE, "tt_motor_iso.py"), mode, svg] + (["inv"] if inverted else [])
     subprocess.run(cmd, env=env, check=True)

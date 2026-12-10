@@ -294,7 +294,7 @@
 .frog-pond-svg .frog .legs path {
   fill: none;
   stroke: #558b2f;
-  stroke-width: 3; /* close to the 2-unit outlines used across the pond */
+  stroke-width: 5;
   stroke-linecap: round;
 }
 
@@ -320,7 +320,7 @@
 
 .frog-pond-svg .look-beam line {
   stroke: #ffeb3b;
-  stroke-width: 2;
+  stroke-width: 3;
   stroke-dasharray: 6 5;
 }
 
@@ -360,7 +360,7 @@
 .frog-pond-svg .ripple {
   fill: none;
   stroke: #e3f2fd;
-  stroke-width: 2;
+  stroke-width: 3;
 }
 
 .pond-wrap {

@@ -20,9 +20,9 @@ def below_band(size, band):
             occ[: ys.max() + 3, x] = True          # +3: keep the band's bottom line on top
     return Image.fromarray((occ * 255).astype(np.uint8), "L")
 
-def add_omni(base, S, center, band_seeds=(), near_seeds=(), gap_half=11.5, flipped=False, line=1.1):
+def add_omni(base, S, center, band_seeds=(), near_seeds=(), gap_half=11.5, flipped=False, line=None):
     sc = r.Scene(); r.omni_wheel(sc)
-    lay, wz, wx = r.render(sc, S, center, base.size, line=line)
+    lay, wz, wx = r.render(sc, S, center, base.size, line=r.LINE if line is None else line)
     out = base.copy(); out.alpha_composite(lay)
     front = Image.new("L", base.size, 0)
     if band_seeds:

@@ -51,7 +51,7 @@ def paste_axle(img, origin, mask=None):
 def wheel(img, origin, x_centre):
     sc = r.Scene()
     r.omni_wheel(sc, (x_centre, 0, 0))
-    lay, _, _ = r.render(sc, S, origin, img.size, line=1.1)
+    lay, _, _ = r.render(sc, S, origin, img.size, line=r.LINE)
     img.alpha_composite(lay)
 
 # ---------------------------------------------------------------- frame: step 1's, with step 2's badge

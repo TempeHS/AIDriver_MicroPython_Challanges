@@ -63,7 +63,7 @@ def left_front_mask(o):
 
 def wheel_layer(o, centre, facing, size):
     sc = r.Scene(); r.tt_wheel(sc, centre, facing=facing)
-    return r.render(sc, S, o, size, line=1.1)
+    return r.render(sc, S, o, size, line=r.LINE)
 
 def dashed(draw, a, b, dash=5, gap=4, width=1, fill=RED):
     (x0, y0_), (x1, y1) = a, b

@@ -12,6 +12,11 @@ C30, S30 = math.cos(math.radians(30)), math.sin(math.radians(30))
 X, Y, Z, O = (1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0)
 
 
+# Line weight matching the original drawings (about 1.1 px of ink per line, measured on step_1-4.png).
+# With ss=4 the pen comes in steps: 0.6-0.7 is too light (~0.9 px), 0.75 matches, 1.0+ is too heavy.
+LINE = 0.75
+
+
 class Scene:
     def __init__(self):
         self.tris, self.ids, self._next, self.named = [], [], 1, {}
@@ -40,7 +45,7 @@ class Scene:
                           id_fn(k, p) if id_fn else i)
 
 
-def render(scene, scale, origin, canvas, ss=4, line=1.0):
+def render(scene, scale, origin, canvas, ss=4, line=LINE):
     """scale: px per mm in the output; origin: output pixel of world (0,0,0); canvas: (w, h)."""
     S = scale * ss
     T = np.array(scene.tris, dtype=float)
@@ -83,11 +88,12 @@ def render(scene, scale, origin, canvas, ss=4, line=1.0):
     for dy, dx in ((0, 1), (1, 0)):
         ni = np.roll(np.roll(idb, -dy, 0), -dx, 1); nz = np.roll(np.roll(zbuf, -dy, 0), -dx, 1)
         edge |= (idb != ni) | ((idb == ni) & (idb > 0) & (np.abs(zbuf - nz) > 1.5))
-    r = max(1, int(round(line * ss / 2)))
+    rf = line * ss / 2                 # pen radius in supersampled px
+    r = int(math.ceil(rf))
     thick = np.zeros_like(edge)
     for oy in range(-r, r + 1):
         for ox in range(-r, r + 1):
-            if ox * ox + oy * oy <= r * r + 1:
+            if ox * ox + oy * oy <= rf * rf:
                 thick |= np.roll(np.roll(edge, oy, 0), ox, 1)
     alpha = ((idb > 0) | thick).astype(np.uint8) * 255
     lum = np.where(thick, 0, 255).astype(np.uint8)

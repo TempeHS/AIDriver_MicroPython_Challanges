@@ -9,7 +9,7 @@ base = Image.open(SRC).convert("RGBA")
 S = 2.4                                    # px/mm here (tab hole spacing 63.5 px = 26.4 mm)
 C = (188.75, 773.75)                       # midway between the two tab cross holes
 sc = r.Scene(); r.omni_wheel(sc)
-lay, wz, wx = r.render(sc, S, C, base.size, line=1.1)
+lay, wz, wx = r.render(sc, S, C, base.size, line=r.LINE)
 out = base.copy(); out.alpha_composite(lay)
 seeds = [(210, 760), (198, 760), (217, 710)]   # near (right) tab: outer face, edge strip, top
 tab = L.grow(L.fill_holes(L.flood(base, seeds)), 1)
