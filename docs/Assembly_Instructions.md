@@ -21,33 +21,35 @@
 
 ![Omni wheel sliding onto the middle of the axle](images/step_2_omni_axle.png "Omni wheel sliding onto the middle of the axle")
 
+## Step 3
+
 **Assemble the main chassis.**
 
 > [!Note]
 > Put the axle tabs in first. Then hold the omni wheel between the two tabs and slide the axle through the first tab, the wheel and the second tab. The wheel should sit in the middle of the axle and spin freely.
 
-![Step 2 Visual](images/step_2_omni.png "Step 2 Visual")
-
-## Step 3
-
-**Attach the 3D Printed brackets for the battery holder and Microcontroller.**
-
-![Step 3 Visual](images/step_3_omni.png "Step 3 Visual")
+![Step 3 Visual](images/step_2_omni.png "Step 3 Visual")
 
 ## Step 4
 
+**Attach the 3D Printed brackets for the battery holder and Microcontroller.**
+
+![Step 4 Visual](images/step_3_omni.png "Step 4 Visual")
+
+## Step 5
+
 **First insert the two motors into the 3D motor clip.**
 
-![Step 4 Visual: motors in the motor clip](images/step_4a_omni.png "Step 4 Visual: motors in the motor clip")
+![Step 5 Visual: motors in the motor clip](images/step_4a_omni.png "Step 5 Visual: motors in the motor clip")
 
 > [!Note]
 > Fit the motors so both sets of wires point towards the middle of the robot. The two motors face opposite ways, so one of them goes in upside down.
 
 **Second attach the motor clip to the chassis.**
 
-![Step 4 Visual: motor clip on the chassis](images/step_4b_omni.png "Step 4 Visual: motor clip on the chassis")
+![Step 5 Visual: motor clip on the chassis](images/step_4b_omni.png "Step 5 Visual: motor clip on the chassis")
 
-## Step 5
+## Step 6
 
 **Attach the wheels to the motors.**
 
@@ -56,15 +58,15 @@
 > [!Note]
 > Line up the flat sides of the motor shaft with the hole in the wheel, then push the wheel straight on. Hold the motor while you push and don't twist the wheel, as this can break the plastic gears inside the motor.
 
-![Step 5 Visual](images/step_5_wheels.png "Step 5 Visual")
+![Step 6 Visual](images/step_5_wheels.png "Step 6 Visual")
 
-## Step 6
+## Step 7
 
 **Connect the wires to the screw terminals.**
 
 ![Screw terminals visual](images/screw_terminals.png "Screw terminals visual")
 
-## Step 7
+## Step 8
 
 **Attach the ultrasonic sensor to the robot and connect it to the processor.**
 
@@ -79,7 +81,7 @@ The robot uses an **RCWL-1601** ultrasonic sensor. Connect its **VCC to 3.3V, no
 | ECHO       | 7         |
 | GND        | GND       |
 
-## Step 8 - Test the Hardware
+## Step 9 - Test the Hardware
 
 Upload the hardware test program to your robot as `main.py`, then run it. If you can't use the simulator, see [Upload from Arduino MicroPython Lab](#upload-from-arduino-micropython-lab) at the bottom of this page.
 
