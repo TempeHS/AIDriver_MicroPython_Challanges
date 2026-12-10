@@ -255,3 +255,23 @@ describe("Python rules", () => {
     expect(r.message).toMatch(/too many steps/);
   });
 });
+
+describe("Stars", () => {
+  const level = FrogLevels.get(21); // maxBlocks 11
+
+  test("★★★ at the target or fewer, ★★ up to 2 over, ★ beyond", () => {
+    expect(FrogLevels.starsFor(level, 9)).toBe(3);
+    expect(FrogLevels.starsFor(level, 11)).toBe(3);
+    expect(FrogLevels.starsFor(level, 12)).toBe(2);
+    expect(FrogLevels.starsFor(level, 13)).toBe(2);
+    expect(FrogLevels.starsFor(level, 14)).toBe(1);
+  });
+
+  test("targets come from maxBlocks plus the slack", () => {
+    expect(FrogLevels.starTargets(level)).toEqual({ three: 11, two: 11 + FrogLevels.STAR_SLACK });
+  });
+
+  test.each(FrogLevels.LEVELS.map((l) => [l.id, l.title, l]))("level %i (%s): the reference solution earns ★★★", (_id, _t, l) => {
+    expect(FrogLevels.starsFor(l, FrogAst.countBlocks(l.solution))).toBe(3);
+  });
+});

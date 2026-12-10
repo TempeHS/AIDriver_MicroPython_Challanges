@@ -14,7 +14,7 @@
  *   goal          { type: "reach" | "end", flower, allFlies, croak: "flies" | "distance" }
  *                 reach: win the moment the goal is met; end: checked when the program ends
  *   toolbox[]     block keys (see blocks.js); the start block is always there
- *   maxBlocks     block limit for ★★ (numbers and text are free)
+ *   maxBlocks     block limit for ★★★ (numbers and text are free); ★★ allows STAR_SLACK more
  *   starter       program loaded on a fresh start ("Fix the Frog" levels)
  *   solution      reference program (tests check it wins on every layout)
  *   mist          looks that return -1 at the start ("morning mist")
@@ -185,7 +185,7 @@ const FrogLevels = (function () {
         "Drag a 'repeat 4 times' block under ▶ when run.",
         "Put one hop block inside the repeat block's mouth.",
         "Count the hops the frog needs, and type that number into the repeat block.",
-        "Press Run. Use only 2 blocks to earn ★★.",
+        "Press Run. Use only 2 blocks to earn ★★★.",
       ],
       hints: [
         "Put one hop inside a repeat block.",
@@ -760,9 +760,22 @@ const FrogLevels = (function () {
 
   const byId = new Map(LEVELS.map((l) => [l.id, l]));
 
+  // ★ any win · ★★ within maxBlocks + STAR_SLACK · ★★★ within maxBlocks. Hints never cost stars.
+  const STAR_SLACK = 2;
+  const starTargets = (level) => ({ three: level.maxBlocks, two: level.maxBlocks + STAR_SLACK });
+  function starsFor(level, blockCount) {
+    const t = starTargets(level);
+    if (blockCount <= t.three) return 3;
+    if (blockCount <= t.two) return 2;
+    return 1;
+  }
+
   return {
     STAGES,
     LEVELS,
+    STAR_SLACK,
+    starTargets,
+    starsFor,
     get: (id) => byId.get(Number(id)),
     stage: (id) => STAGES.find((s) => s.id === Number(id)),
     inStage: (stageId) => LEVELS.filter((l) => l.stage === Number(stageId)),

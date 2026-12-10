@@ -333,10 +333,11 @@ const FrogApp = (function () {
     clearPythonMarkers();
 
     const count = FrogAst.countBlocks(program);
-    const max = state.level.maxBlocks;
+    const t = FrogLevels.starTargets(state.level);
     const el = $("blockCount");
-    el.textContent = `${count} block${count === 1 ? "" : "s"} · ★★ at ${max} or fewer`;
-    el.classList.toggle("over", count > max);
+    el.textContent = `${count} block${count === 1 ? "" : "s"} · ★★★ at ${t.three} · ★★ at ${t.two}`;
+    el.title = "Stars when the frog wins: ★★★ at the first number of blocks or fewer, ★★ at the second, ★ for any other win. Hints never cost stars.";
+    el.classList.toggle("over", count > t.three);
     if (loose) el.textContent += ` · ${loose} not attached`;
   }
 
@@ -491,8 +492,7 @@ const FrogApp = (function () {
 
     state.nextLayout = layoutIndex + 1;
     const count = FrogAst.countBlocks(program);
-    let stars = 1;
-    if (count <= level.maxBlocks) stars = state.hintsShown === 0 ? 3 : 2;
+    const stars = FrogLevels.starsFor(level, count);
     FrogProgress.record(level.id, stars);
     updateStars();
     updateTotalStars();
@@ -506,8 +506,11 @@ const FrogApp = (function () {
     if (result.stoppedEarly && !types.has("forever") && !types.has("while")) {
       msg += " The level ended when the frog got there, so blocks after that didn't run.";
     }
-    if (count > level.maxBlocks) msg += ` For ★★, can you do it with ${level.maxBlocks} blocks or fewer? You used ${count}.`;
-    else if (stars < 3) msg += " Solve it without a hint for ★★★.";
+    if (stars < 3) {
+      const t = FrogLevels.starTargets(level);
+      const target = stars === 1 ? `★★ at ${t.two} blocks or fewer, ★★★ at ${t.three}` : `★★★ at ${t.three} blocks or fewer`;
+      msg += ` You used ${count} blocks. Can you make it shorter? ${target}.`;
+    }
     showResult("won", msg, stars);
   }
 
