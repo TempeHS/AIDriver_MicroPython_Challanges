@@ -2,7 +2,7 @@
 
 The motors in the top panel face the same way as in steps 6 and 7 (can end towards the front of
 the robot), so the left motor's can now passes behind the front-axle tab, and the right motor's
-wires pass behind the caption. Both are re-drawn on top here.
+wires would cover the caption, which is moved to the top of the panel here.
 """
 import os
 from PIL import Image, ImageDraw, ImageFilter
@@ -20,15 +20,12 @@ ImageDraw.Draw(m).polygon([(146, 371), (185, 371), (186, 400), (176, 421), (160,
                           fill=255)
 im.paste(Image.open(tab).convert("RGB"), (0, 0), m)
 
-# caption: wires go behind the text, with a thin white gap around each letter
-box = (36, 450, 300, 500)
+# caption: compose_motors.py removed it from the bottom of the panel (the motors cover that spot);
+# put the original lettering back at the top, right of the step badge
+box = (36, 450, 312, 500)
+TOP = (70, 26)
 g = orig.convert("L").crop(box)
-ink = g.point(lambda v: 255 if v < 200 else 0)
-halo = ink.filter(ImageFilter.MaxFilter(5))
-white = Image.new("RGB", g.size, (255, 255, 255))
-region = im.crop(box)
-region.paste(white, (0, 0), halo)
-region.paste(orig.crop(box), (0, 0), ink.filter(ImageFilter.MaxFilter(3)))   # original glyphs, exact
-im.paste(region, box[:2])
+ink = g.point(lambda v: 255 if v < 235 else 0).filter(ImageFilter.MaxFilter(3))
+im.paste(orig.crop(box), TOP, ink)
 im.save(path)
-print("step_4a_omni.png: tab and caption re-drawn on top")
+print("step_4a_omni.png: tab re-drawn on top, caption moved to the top")

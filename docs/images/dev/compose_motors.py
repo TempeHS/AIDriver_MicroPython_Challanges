@@ -20,6 +20,9 @@ X_IN = WALL + (CX - 2 * WALL - W) / 2         # motor x' inside bracket
 Y_GB = -21.5                                   # gearbox motor-end; shaft clears the open end
 
 base = Image.open(SRC).convert("RGBA")
+# top panel caption: fix_step4a.py redraws it at the top of the panel, clear of the motors
+CAPTION = (36, 450, 312, 500)
+base.paste((255, 255, 255, 255), CAPTION)
 SIZE = f"{base.width},{base.height}"
 
 def P(o, p):
