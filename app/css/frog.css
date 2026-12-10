@@ -524,20 +524,8 @@
   line-height: 1.5;
 }
 
-/* The button Enter presses after a result: a bright ring and an Enter key label */
+/* The button Enter presses after a result */
 .result .enter-target {
   box-shadow: 0 0 0 3px #1b5e20, 0 0 0 6px #ffeb3b;
   font-weight: 600;
-}
-
-.result .enter-target::after {
-  content: "↵ Enter";
-  margin-left: 0.5rem;
-  padding: 0 0.35rem;
-  border: 1px solid currentColor;
-  border-radius: 0.25rem;
-  font-size: 0.7em;
-  font-weight: 500;
-  opacity: 0.85;
-  vertical-align: middle;
 }

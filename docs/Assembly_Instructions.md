@@ -38,40 +38,42 @@
 
 ## Step 5
 
-**First insert the two motors into the 3D motor clip.**
+**Insert the two motors into the 3D motor clip.**
 
 ![Step 5 Visual: motors in the motor clip](images/step_4a_omni.png "Step 5 Visual: motors in the motor clip")
 
 > [!Note]
 > Fit the motors so both sets of wires point towards the middle of the robot. The two motors face opposite ways, so one of them goes in upside down.
 
-**Second attach the motor clip to the chassis.**
-
-![Step 5 Visual: motor clip on the chassis](images/step_4b_omni.png "Step 5 Visual: motor clip on the chassis")
-
 ## Step 6
+
+**Attach the motor clip to the chassis.**
+
+![Step 6 Visual: motor clip on the chassis](images/step_4b_omni.png "Step 6 Visual: motor clip on the chassis")
+
+## Step 7
 
 **Attach the wheels to the motors.**
 
 > [!Note]
 > Line up the flat sides of the motor shaft with the hole in the wheel, then push the wheel straight on. Hold the motor while you push and don't twist the wheel, as this can break the plastic gears inside the motor.
 
-![Step 6 Visual](images/step_5_wheels.png "Step 6 Visual")
+![Step 7 Visual](images/step_5_wheels.png "Step 7 Visual")
 
-## Step 7
+## Step 8
 
 **Fit the battery pack and the controller board.**
 
 1. Slide the 6x AA battery pack into its bracket.
 2. Slide the controller board into the bracket on the other side.
 
-## Step 8
+## Step 9
 
 **Connect the wires to the screw terminals.**
 
 ![Screw terminals visual](images/screw_terminals.png "Screw terminals visual")
 
-## Step 9
+## Step 10
 
 **Attach the ultrasonic sensor to the robot and connect it to the processor.**
 
@@ -86,13 +88,13 @@ The robot uses an **RCWL-1601** ultrasonic sensor. Connect its **VCC to 3.3V, no
 | ECHO       | 7         |
 | GND        | GND       |
 
-## Step 10
+## Step 11
 
 **Check your completed robot. It should look like this.**
 
 ![Completed robot](images/step_10_completed_robot.png)
 
-## Step 11 - Test the Hardware
+## Step 12 - Test the Hardware
 
 Upload the hardware test program to your robot as `main.py`, then run it. If you can't use the simulator, see [Upload from Arduino MicroPython Lab](#upload-from-arduino-micropython-lab) at the bottom of this page.
 

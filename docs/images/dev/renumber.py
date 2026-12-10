@@ -1,7 +1,8 @@
 """Set the step-number badge on each generated image to match Assembly_Instructions.md.
 
 Step 2 was split into "slide the omni wheel onto the axle" (2) and "assemble the main chassis" (3),
-so every later step moved up by one. Run this last; it rewrites the badge in place.
+so every later step moved up by one. Step 5 was then split into
+"motors into the clip" (5) and "clip onto the chassis" (6). Run this last; it rewrites the badge in place.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageChops
@@ -13,8 +14,8 @@ BADGES = {                       # image -> step number shown in its badge
     "step_2_omni.png": 3,
     "step_3_omni.png": 4,
     "step_4a_omni.png": 5,
-    "step_4b_omni.png": 5,
-    "step_5_wheels.png": 6,
+    "step_4b_omni.png": 6,
+    "step_5_wheels.png": 7,
 }
 
 def disc_mask():
