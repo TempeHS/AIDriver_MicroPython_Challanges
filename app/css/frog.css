@@ -24,6 +24,12 @@
   max-width: 24rem;
 }
 
+.total-stars {
+  color: #ffd54f;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
 .level-stars {
   color: #ffd54f;
   font-size: 1.15rem;

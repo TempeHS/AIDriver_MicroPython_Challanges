@@ -117,7 +117,8 @@
             <!-- Challenge Simulator Dropdown -->
             <li class="nav-item dropdown">
               <a
-                class="nav-link dropdown-toggle"
+                class="nav-link dropdown-toggle active"
+                aria-current="page"
                 href="#"
                 id="challengeDropdown"
                 role="button"
@@ -218,11 +219,55 @@
               </ul>
             </li>
 
-            <!-- Frog Hop block coding -->
-            <li class="nav-item">
-              <a class="nav-link" href="frog.html">
-                <i class="bi bi-puzzle me-1"></i>Frog Hop blocks
+            <!-- Frog Hop block coding Dropdown -->
+            <li class="nav-item dropdown">
+              <a
+                class="nav-link dropdown-toggle"
+                href="#"
+                id="frogHopDropdown"
+                role="button"
+                data-bs-toggle="dropdown"
+              >
+                <i class="bi bi-puzzle me-1"></i>Frog Hop Blocks
               </a>
+              <ul class="dropdown-menu" aria-labelledby="frogHopDropdown">
+                <li><h6 class="dropdown-header">Block puzzles for each challenge</h6></li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=1">
+                    <i class="bi bi-list-ol me-2"></i>Stage 1: Sequencing
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=2">
+                    <i class="bi bi-arrow-repeat me-2"></i>Stage 2: Loops
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=3">
+                    <i class="bi bi-calculator me-2"></i>Stage 3: Variables &amp; maths
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=4">
+                    <i class="bi bi-eye me-2"></i>Stage 4: Sensing &amp; conditions
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=5">
+                    <i class="bi bi-signpost-split me-2"></i>Stage 5: Decisions
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=6">
+                    <i class="bi bi-box me-2"></i>Stage 6: Functions
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item" href="frog.html?stage=7">
+                    <i class="bi bi-diagram-3 me-2"></i>Stage 7: Algorithms
+                  </a>
+                </li>
+              </ul>
             </li>
 
             <!-- Flowchart tool -->
