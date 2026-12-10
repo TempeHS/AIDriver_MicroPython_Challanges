@@ -73,7 +73,7 @@
 
 [![Animation of the motor and battery wires being connected to the screw terminals, one wire at a time, then the battery barrel plug going into the DC jack](images/screw_terminals.gif "Click for play controls")](https://tempehs.github.io/AIDriver_MicroPython_Challanges/screw-terminals.html)
 
-Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the screw. Keep the batteries out of the pack until everything is connected.
+Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the screw. Keep the battery pack switched **OFF**, with the batteries out, until everything is connected.
 
 | Terminal | Wire                |
 | -------- | ------------------- |
