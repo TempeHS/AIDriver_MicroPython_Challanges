@@ -1,7 +1,8 @@
 /**
  * The AIDriver menu is the same on every main page. The pages are plain
  * HTML (no build step), so each holds a copy; this test stops the copies
- * drifting apart. Allowed differences: which menu is marked as the current
+ * drifting apart. Allowed differences: the bar's colour and the logo/name
+ * (green and 🐸 Frog Hop on Frog Hop), which menu is marked as the current
  * page, the simulator's maze picker, and what Help opens.
  */
 
@@ -16,6 +17,20 @@ const PAGES = {
   "frog.html": "frogHopDropdown",
 };
 
+// Bar colour per page: Frog Hop is green to match its own look
+const COLOURS = {
+  "simulator.html": "bg-primary",
+  "docs.html": "bg-primary",
+  "frog.html": "bg-success",
+};
+
+// Logo name and where it links
+const BRANDS = {
+  "simulator.html": ["AIDriver", "index.html"],
+  "docs.html": ["AIDriver", "index.html"],
+  "frog.html": ["🐸Frog Hop", "frog.html"],
+};
+
 /** The page's navbar as a DOM element. */
 function navOf(file) {
   const html = fs.readFileSync(path.join(appRoot, file), "utf8");
@@ -26,6 +41,8 @@ function navOf(file) {
 /** The shared part of a navbar, as comparable text. */
 function sharedMenu(nav) {
   const copy = nav.cloneNode(true);
+  Object.values(COLOURS).forEach((c) => copy.classList.remove(c));
+  copy.querySelector(".navbar-brand").remove();
   copy.querySelectorAll("#mazeSelector").forEach((el) => el.remove());
   const menus = copy.querySelectorAll("ul.navbar-nav");
   menus[menus.length - 1].remove(); // Help: different on each page
@@ -45,6 +62,16 @@ describe("AIDriver menu", () => {
     for (const file of rest) {
       expect({ file, menu: sharedMenu(navOf(file)) }).toEqual({ file, menu: expected });
     }
+  });
+
+  test.each(Object.entries(COLOURS))("%s has a %s bar", (file, colour) => {
+    expect(navOf(file).classList.contains(colour)).toBe(true);
+  });
+
+  test.each(Object.entries(BRANDS))("%s shows the %s logo", (file, [name, href]) => {
+    const brand = navOf(file).querySelector(".navbar-brand");
+    expect(brand.textContent.replace(/\s+/g, "")).toBe(name.replace(/\s+/g, ""));
+    expect(brand.getAttribute("href")).toBe(href);
   });
 
   test.each(Object.entries(PAGES))("%s marks its own menu as the current page", (file, id) => {
