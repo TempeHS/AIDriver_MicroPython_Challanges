@@ -14,7 +14,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
       rel="stylesheet"
     />
-    <link href="css/frog.css?v=4" rel="stylesheet" />
+    <link href="css/frog.css?v=5" rel="stylesheet" />
   </head>
   <body class="bg-dark text-light frog-page">
     <nav class="navbar navbar-expand-lg navbar-dark bg-success">
@@ -274,6 +274,7 @@
       </div>
       <div class="d-flex align-items-start gap-2 mt-2">
         <p class="level-task mb-0" id="levelTask"></p>
+        <span class="badge must-use flex-shrink-0 d-none" id="levelMustUse"></span>
         <button class="btn btn-sm btn-outline-light flex-shrink-0" id="btnInstructions">
           <i class="bi bi-info-circle me-1"></i>Instructions
         </button>
@@ -323,6 +324,7 @@
               <option value="1" selected>Normal</option>
               <option value="2">Fast</option>
               <option value="4">Very fast</option>
+              <option value="10">Super fast</option>
             </select>
           </div>
         </div>
@@ -384,14 +386,15 @@
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <p class="level-info-goal" id="levelInfoGoal"></p>
+            <p class="level-info-goal mb-2" id="levelInfoGoal"></p>
+            <p class="level-info-must d-none" id="levelInfoMust"></p>
             <h3 class="fs-5"><i class="bi bi-lightbulb me-2"></i>What you need to know</h3>
             <div id="levelInfoExplain"></div>
             <h3 class="fs-5 mt-3"><i class="bi bi-list-ol me-2"></i>How to do it</h3>
             <ol id="levelInfoSteps" class="mb-0"></ol>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+            <button type="button" class="btn btn-success" id="btnInfoGo" data-bs-dismiss="modal">
               Let's go <i class="bi bi-arrow-right"></i>
             </button>
           </div>
@@ -413,6 +416,8 @@
         </ol>
         <p>The <strong>AIDriver Python</strong> panel shows your blocks as the code your robot runs. Click a block to see its lines.</p>
         <p>One pad is 300 mm. The frog's eyes work like the robot's ultrasonic sensor: they only see straight ahead, and read -1 in mist.</p>
+        <p>You can only use the blocks in the left panel. Blocks pasted in from another level are taken out.</p>
+        <p>Most levels say <strong>Must use</strong>: the level only counts as complete when your program uses those blocks, because that's the skill it's practising.</p>
         <p>Stars: ★ the frog wins, ★★ within 2 blocks of the target, ★★★ at the target or fewer. Hints are free: they never cost stars.</p>
         <p class="mb-0">Each stage practises the logic for a challenge: open <strong>Frog Hop Blocks</strong> in the menu to pick a stage.</p>
       </div>
@@ -435,10 +440,10 @@
     <script src="js/frog/pond.js?v=3"></script>
     <script src="js/frog/interpreter.js?v=2"></script>
     <script src="js/frog/python-generator.js?v=2"></script>
-    <script src="js/frog/levels.js?v=5"></script>
-    <script src="js/frog/blocks.js?v=2"></script>
+    <script src="js/frog/levels.js?v=7"></script>
+    <script src="js/frog/blocks.js?v=3"></script>
     <script src="js/frog/renderer.js?v=3"></script>
     <script src="js/frog/progress.js?v=2"></script>
-    <script src="js/frog/frog-app.js?v=6"></script>
+    <script src="js/frog/frog-app.js?v=11"></script>
   </body>
 </html>

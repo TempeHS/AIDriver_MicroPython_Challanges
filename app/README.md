@@ -45,6 +45,8 @@ A browser-based robot simulator for the AIDriver MicroPython Challenges. This we
 
 - Open a level with `frog.html?level=12` or a stage with `frog.html?stage=4` (the challenge docs link to stages).
 - Levels with several ponds must be solved on all of them, so hard-coded hops don't pass.
+- Only the level's own blocks: anything pasted in that isn't in the level's left panel (for example from another level) is removed at once, and a program holding such a block won't run (`FrogBlocks.disallowedBlocks`).
+- Must use: from Stage 2 on, each level lists the structures its program must contain (`requires` in levels.js, for example `repeat forever`). Reaching the flower without them doesn't complete the level.
 - Stars: ★ the frog wins, ★★ within 2 blocks of the level's target, ★★★ at the target or fewer. Hints never cost stars. Stars and blocks are saved in the browser (localStorage).
 - Levels are defined in `js/frog/levels.js`; tests check every level's reference solution wins on every pond and that its Python is valid and runs in the simulator.
 

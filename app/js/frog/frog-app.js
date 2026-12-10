@@ -155,14 +155,54 @@ const FrogApp = (function () {
     $("btnResetBlocks").addEventListener("click", resetBlocks);
     $("btnCopyPython").addEventListener("click", copyPython);
     $("showSetup").addEventListener("change", () => updatePython());
-    $("speedSelect").addEventListener("change", (e) => state.renderer.setSpeed(Number(e.target.value)));
+    // The chosen speed is remembered, so long levels don't start slow every visit
+    const speedSelect = $("speedSelect");
+    try {
+      const saved = localStorage.getItem("frog.speed");
+      if (saved && [...speedSelect.options].some((o) => o.value === saved)) speedSelect.value = saved;
+    } catch (err) {
+      // Storage unavailable: start at Normal
+    }
+    state.renderer.setSpeed(Number(speedSelect.value));
+    speedSelect.addEventListener("change", (e) => {
+      state.renderer.setSpeed(Number(e.target.value));
+      try {
+        localStorage.setItem("frog.speed", e.target.value);
+      } catch (err) {
+        // Storage unavailable: the speed just isn't remembered
+      }
+    });
 
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         run(false);
+      } else if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+        enterChoosesNext(e);
       }
     });
+    // The instructions card opens with "Let's go" ready for Enter
+    $("levelInfo").addEventListener("shown.bs.modal", () => $("btnInfoGo").focus());
+  }
+
+  /** Enter presses the obvious next button: Let's go, Next level, or Try again. */
+  function enterChoosesNext(e) {
+    const target = e.target;
+    // A focused button already reacts to Enter by itself
+    if (target.closest && target.closest("button, a")) return;
+    if ($("levelInfo").classList.contains("show")) {
+      e.preventDefault();
+      $("btnInfoGo").click();
+      return;
+    }
+    // Leave Enter alone while typing (Blockly fields, menus, the Python editor)
+    if (target.closest && target.closest("input, textarea, select, [contenteditable], .ace_editor, .blocklyWidgetDiv")) return;
+    if (state.running || $("resultPanel").classList.contains("d-none")) return;
+    const next = ["btnNextLevel", "btnTryAgain"].map($).find((btn) => !btn.classList.contains("d-none"));
+    if (next) {
+      e.preventDefault();
+      next.click();
+    }
   }
 
   // ---------------- Levels ----------------
@@ -188,6 +228,9 @@ const FrogApp = (function () {
     $("levelSelect").value = String(level.id);
     $("levelStage").textContent = `Stage ${stage.id}: ${stage.title} · prepares for ${stage.prepares}`;
     $("levelTask").textContent = level.task;
+    const must = level.requires && level.requires.length ? `Must use: ${FrogLevels.listBlocks(level.requires)}` : "";
+    $("levelMustUse").textContent = must;
+    $("levelMustUse").classList.toggle("d-none", !must);
     fillInstructions(level);
     $("hintText").classList.add("d-none");
     $("hintText").textContent = "";
@@ -213,6 +256,11 @@ const FrogApp = (function () {
   function fillInstructions(level) {
     $("levelInfoTitle").textContent = `Level ${level.id}: ${level.title}`;
     $("levelInfoGoal").textContent = `Goal: ${level.task}`;
+    const must = $("levelInfoMust");
+    must.textContent = level.requires && level.requires.length
+      ? `To complete this level your program must use ${FrogLevels.listBlocks(level.requires)}.`
+      : "";
+    must.classList.toggle("d-none", !must.textContent);
     const explain = $("levelInfoExplain");
     explain.innerHTML = "";
     level.explain.forEach((text) => {
@@ -296,6 +344,9 @@ const FrogApp = (function () {
 
   function onWorkspaceChange(event) {
     if (state.loading) return;
+    // Grabbing or changing a block stops a run, so a stuck loop never traps the student
+    if (state.running && (event.type === Blockly.Events.BLOCK_DRAG || !event.isUiEvent)) stopRun();
+    if (event.type === Blockly.Events.BLOCK_CREATE) removeDisallowed(event);
     if (event.type === Blockly.Events.SELECTED) {
       if (!state.running) highlightPython(event.newElementId, "range");
       return;
@@ -303,6 +354,33 @@ const FrogApp = (function () {
     if (event.isUiEvent) return;
     clearTimeout(changeTimer);
     changeTimer = setTimeout(applyChanges, 150);
+  }
+
+  /**
+   * Only the blocks in this level's left panel may be used. Anything else that
+   * arrives (pasted, or dragged back from the bin) is removed straight away.
+   */
+  function removeDisallowed(event) {
+    const ws = state.workspace;
+    const created = (event.ids || []).map((id) => ws.getBlockById(id)).filter(Boolean);
+    const bad = FrogBlocks.disallowedBlocks(state.level, created);
+    if (!bad.length) return;
+    const root = ws.getBlockById(event.blockId);
+    if (!root) return;
+    // Same undo group as the paste, so one Undo puts things back as they were
+    Blockly.Events.setGroup(event.group || true);
+    try {
+      root.dispose(true);
+    } finally {
+      Blockly.Events.setGroup(false);
+    }
+    const names = [...new Set(bad.map((b) => `'${FrogBlocks.blockLabel(b.type)}'`))];
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+    const many = names.length > 1;
+    showResult(
+      "problem",
+      `${list} ${many ? "aren't" : "isn't"} in this level's blocks, so ${many ? "they were" : "it was"} taken out. Use only the blocks in the left panel.`,
+    );
   }
 
   /** Save the blocks and refresh the Python. */
@@ -386,20 +464,18 @@ const FrogApp = (function () {
 
   /** Problems that stop the program running, with their blocks. */
   function problemsWith(program, problems) {
-    const all = [...problems, ...FrogPython.check(program)];
-    const requires = state.level.requires || [];
-    if (requires.includes("def")) {
-      const calls = FrogAst.typesUsed(program).has("call");
-      if (program.functions.length === 0 || !calls) {
-        all.push({ id: null, message: "This level needs a function: define one, then call it." });
-      }
-    }
-    return all;
+    // Blocks from outside this level (old saves, for example) must go before it runs
+    const outside = FrogBlocks.disallowedBlocks(state.level, state.workspace.getAllBlocks(false)).filter((b) => b.isEnabled());
+    const notAllowed = outside.map((b) => ({
+      id: b.id,
+      message: `'${FrogBlocks.blockLabel(b.type)}' isn't in this level's blocks. Remove it and use only the blocks in the left panel.`,
+    }));
+    return [...notAllowed, ...problems, ...FrogPython.check(program)];
   }
 
   function step() {
     if (state.running) {
-      if (!state.stepping) state.stepping = true;
+      if (!state.stepping) setRunning(true, true);
       else if (state.stepResolve) state.stepResolve();
       return;
     }
@@ -412,6 +488,10 @@ const FrogApp = (function () {
       if (state.stepping && !stepping) {
         state.stepping = false;
         if (state.stepResolve) state.stepResolve();
+        setRunning(true, false);
+      } else if (!stepping) {
+        // While running, the Run button is a Stop button
+        stopRun();
       }
       return;
     }
@@ -476,6 +556,17 @@ const FrogApp = (function () {
       return;
     }
 
+    // Reaching the goal isn't enough: the level's skill must be in the program
+    const missing = FrogLevels.missingRequired(level, program);
+    if (missing.length) {
+      const blocks = FrogLevels.listBlocks(missing);
+      showResult(
+        "lost",
+        `The frog got there, but the level isn't complete. Your program must use ${blocks}: that's the skill this level is practising. Change your program to use ${missing.length > 1 ? "them" : "it"}, then press Run.`,
+      );
+      return;
+    }
+
     // Solved this pond: the program must solve every other layout too
     for (let i = 1; i < level.layouts.length; i++) {
       const j = (layoutIndex + i) % level.layouts.length;
@@ -517,15 +608,19 @@ const FrogApp = (function () {
   function setRunning(running, stepping) {
     state.running = running;
     state.stepping = stepping;
-    $("btnRun").innerHTML = running && stepping
-      ? '<i class="bi bi-fast-forward-fill"></i> Run on'
-      : '<i class="bi bi-play-fill"></i> Run';
+    const runBtn = $("btnRun");
+    if (running && stepping) runBtn.innerHTML = '<i class="bi bi-fast-forward-fill"></i> Run on';
+    else if (running) runBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
+    else runBtn.innerHTML = '<i class="bi bi-play-fill"></i> Run';
+    const stopping = running && !stepping;
+    runBtn.classList.toggle("btn-success", !stopping);
+    runBtn.classList.toggle("btn-danger", stopping);
+    runBtn.title = stopping ? "Stop the frog (or just grab a block)" : "Run (Ctrl+Enter)";
     $("btnStep").innerHTML = running
       ? '<i class="bi bi-skip-end-fill"></i> Next step'
       : '<i class="bi bi-skip-end-fill"></i> Step';
     $("levelSelect").disabled = running;
     $("btnResetBlocks").disabled = running;
-    if (typeof state.workspace.setIsReadOnly === "function") state.workspace.setIsReadOnly(running);
     if (!running) {
       state.workspace.highlightBlock(null);
       clearPythonMarkers();

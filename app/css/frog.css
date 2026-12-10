@@ -41,6 +41,21 @@
   font-weight: 500;
 }
 
+.must-use {
+  background: #ffc107;
+  color: #212529;
+  font-size: 0.85rem;
+  white-space: normal;
+  text-align: left;
+}
+
+.level-info-must {
+  border-left: 4px solid #ffc107;
+  padding: 0.35rem 0.75rem;
+  background: rgba(255, 193, 7, 0.12);
+  font-weight: 600;
+}
+
 .level-info {
   border: 1px solid #4caf50;
   font-size: 1.05rem;

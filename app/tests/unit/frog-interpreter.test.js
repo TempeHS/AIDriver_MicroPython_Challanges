@@ -275,3 +275,38 @@ describe("Stars", () => {
     expect(FrogLevels.starsFor(l, FrogAst.countBlocks(l.solution))).toBe(3);
   });
 });
+
+describe("Required structures (hard rule)", () => {
+  // Write loops out move by move, the way a student might avoid them
+  const unroll = (stmts) =>
+    stmts.flatMap((s) => {
+      if (s.type === "repeat" && s.times.type === "num") return Array.from({ length: s.times.value }, () => unroll(s.body)).flat();
+      if (s.type === "forever") return Array.from({ length: 4 }, () => unroll(s.body)).flat();
+      return [s];
+    });
+
+  test.each(FrogLevels.LEVELS.map((l) => [l.id, l.title, l]))("level %i (%s): the reference solution uses everything required", (_id, _t, l) => {
+    expect(FrogLevels.missingRequired(l, l.solution)).toEqual([]);
+  });
+
+  test("every level past the first stage requires something", () => {
+    for (const l of FrogLevels.LEVELS.filter((x) => x.stage > 1)) expect((l.requires || []).length).toBeGreaterThan(0);
+  });
+
+  test.each([5, 6, 7, 8, 9])("level %i: writing the loop out still reaches the flower but misses the requirement", (id) => {
+    const l = FrogLevels.get(id);
+    const noLoop = { main: unroll(l.solution.main), functions: [] };
+    expect(runOnAllLayouts(l, noLoop).every((r) => r.status === "won")).toBe(true);
+    expect(FrogLevels.missingRequired(l, noLoop).length).toBeGreaterThan(0);
+  });
+
+  test("required blocks are listed with the words on the blocks", () => {
+    expect(FrogLevels.listBlocks(["forever"])).toBe("'repeat forever'");
+    expect(FrogLevels.listBlocks(["forever", "if", "look"])).toBe("'repeat forever', 'if … then' and 'distance ahead'");
+  });
+
+  test("a function only counts when it's called", () => {
+    const l = FrogLevels.get(20);
+    expect(FrogLevels.missingRequired(l, A.program([], { hop: [A.kick(200, 200)] }))).toEqual(["call"]);
+  });
+});

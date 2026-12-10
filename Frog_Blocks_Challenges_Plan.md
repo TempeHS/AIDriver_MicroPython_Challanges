@@ -47,6 +47,8 @@ The level is a grid of tiles:
 
 **Run ends when** the program finishes, the frog splashes or bonks, or the **step limit** (e.g. 200 actions) is hit. The step limit catches infinite loops. Most levels are won by **stopping on the flower** when the program ends: their ponds have a ring of water round the lily pads, so a hop too many splashes. Levels built on "repeat forever" (which never finishes by itself) end as soon as the frog reaches the flower, and Eat Every Fly ends with the last fly.
 
+**Must use:** from Stage 2 on, each level names the structures it practises (`requires`). A program without them doesn't complete the level, even if the frog reaches the flower. This is a hard rule: the structure is the point of the level.
+
 **Stars:** ★ solved, ★★ within 2 blocks of the target (`maxBlocks`), ★★★ at the target or fewer. Hints are free (they don't cost stars), so students use them when stuck.
 
 **Random levels:** from Stage 4 on, some levels move logs or flowers each run and must pass on **3 random layouts**. This stops students hard-coding hops and makes the sensor necessary.

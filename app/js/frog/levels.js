@@ -18,7 +18,7 @@
  *   starter       program loaded on a fresh start ("Fix the Frog" levels)
  *   solution      reference program (tests check it wins on every layout)
  *   mist          looks that return -1 at the start ("morning mist")
- *   requires[]    node types the program must use (e.g. "def")
+ *   requires[]    node types the program MUST use to complete the level (the skill it practises)
  *   variables[]   variable names made ready in the workspace
  *   maxSteps      step limit before the frog gets tired
  *   pythonNote    what to notice in the Python panel
@@ -193,6 +193,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~F~", "~o~", "~o~", "~o~", "~o~", "~o~", "~o~", "~o~", "~S~"])],
       goal: END_ON_FLOWER,
+      requires: ["repeat"],
       toolbox: ["hop", "repeat"],
       maxBlocks: 2,
       solution: A.program([A.repeat(8, [A.hop()])]),
@@ -219,6 +220,7 @@ const FrogLevels = (function () {
       ],
       layouts: [["~~~~~~", "~****~", "~*~~*~", "~*~~*~", "~Z***~", "~~~~~~"]],
       goal: { type: "end", flower: true, allFlies: true },
+      requires: ["repeat"],
       toolbox: ["hop", "turn_left", "turn_right", "repeat"],
       maxBlocks: 5,
       solution: A.program([A.repeat(4, [A.hop(), A.hop(), A.hop(), A.turnRight()])]),
@@ -244,6 +246,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~oF", "~~oo~", "~oo~~", "oo~~~", "S~~~~"])],
       goal: END_ON_FLOWER,
+      requires: ["repeat"],
       toolbox: ["hop", "turn_left", "turn_right", "repeat"],
       maxBlocks: 5,
       solution: A.program([A.repeat(4, [A.hop(), A.turnRight(), A.hop(), A.turnLeft()])]),
@@ -269,6 +272,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~~~~F", "~~~~~~o", "~~~~ooo", "~~~~o~~", "~~ooo~~", "~~o~~~~", "ooo~~~~", "o~~~~~~", "S~~~~~~"])],
       goal: REACH_FLOWER,
+      requires: ["forever"],
       toolbox: ["hop", "turn_left", "turn_right", "forever"],
       maxBlocks: 7,
       solution: A.program([
@@ -282,26 +286,27 @@ const FrogLevels = (function () {
       title: "Fix the Frog: One Too Many",
       task: "Fix the loop so the frog stops on the flower.",
       explain: [
-        "This program has a bug in its loop: the frog hops too many times and ends up in the water.",
+        "This program has a bug in its loop: the frog hops one time too many and ends up in the water.",
         "When a loop repeats once too often, or once too few, it's called an 'off-by-one' bug. They are very common.",
       ],
       steps: [
         "Count the pads from the frog to the flower.",
-        "Look inside the loop: how many hops happen each time round?",
-        "Work out how many times the loop should repeat, and change the number.",
+        "Look at the loop: it does 1 hop each time round. How many times does it repeat?",
+        "Change the number in the loop so it repeats once for each pad.",
         "Press Run to test.",
       ],
       hints: [
-        "How many hops does the frog need? How many does the loop do?",
-        "2 hops each time × how many times = 6 hops?",
+        "Count the pads: how many hops does the frog need? How many times does the loop repeat?",
+        "The frog needs 6 hops, but the loop repeats 7 times. That's one too many.",
       ],
       layouts: [moat(["~~~", "~F~", "~o~", "~o~", "~o~", "~o~", "~o~", "~S~"])],
       goal: END_ON_FLOWER,
+      requires: ["repeat"],
       toolbox: ["hop", "turn_left", "turn_right", "repeat"],
-      maxBlocks: 3,
-      starter: A.program([A.repeat(4, [A.hop(), A.hop()])]),
-      solution: A.program([A.repeat(3, [A.hop(), A.hop()])]),
-      pythonNote: "Off-by-one bugs (one loop too many or too few) are very common. Check the number in the while line: while my_counter < 3 runs for 0, 1 and 2.",
+      maxBlocks: 2,
+      starter: A.program([A.repeat(7, [A.hop()])]),
+      solution: A.program([A.repeat(6, [A.hop()])]),
+      pythonNote: "Off-by-one bugs (one loop too many or too few) are very common. Check the number in the while line: while my_counter < 6 runs for 0, 1, 2, 3, 4 and 5. That's 6 times.",
     },
 
     // ---------------- Stage 3: Variables & maths ----------------
@@ -328,6 +333,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~", "~*~", "~*~", "~*~", "~*~", "~*~", "~*~", "~S~"])],
       goal: { type: "end", allFlies: true, croak: "flies" },
+      requires: ["change"],
       toolbox: ["hop", "repeat", "set", "change", "var", "croak", "text"],
       variables: ["fly_count"],
       maxBlocks: 6,
@@ -360,6 +366,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~", "~F~", "~~~", "~o~", "~~~", "~~~", "~o~", "~~~", "~S~"])],
       goal: END_ON_FLOWER,
+      requires: ["long_jump"],
       toolbox: ["hop", "long_jump", "turn_left", "turn_right"],
       maxBlocks: 3,
       solution: A.program([A.longJump(2), A.longJump(3), A.longJump(2)]),
@@ -389,6 +396,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~~~F~", "~~~~~o~", "~ooo~o~", "~o~S~o~", "~o~~~o~", "~ooooo~"])],
       goal: END_ON_FLOWER,
+      requires: ["repeat", "change"],
       toolbox: ["hop", "turn_left", "turn_right", "repeat", "set", "change", "var", "math"],
       variables: ["side"],
       maxBlocks: 7,
@@ -419,6 +427,7 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~F~~~~~", "~o~~~~~", "~o~ooo~", "~o~S~o~", "~o~~~o~", "~ooooo~"])],
       goal: END_ON_FLOWER,
+      requires: ["repeat", "change"],
       toolbox: ["hop", "turn_left", "turn_right", "repeat", "set", "change", "var", "math"],
       variables: ["side"],
       maxBlocks: 7,
@@ -458,6 +467,7 @@ const FrogLevels = (function () {
         ["~#~", "~o~", "~o~", "~o~", "~S~"],
       ],
       goal: { type: "end", croak: "distance" },
+      requires: ["look"],
       toolbox: ["hop", "look", "croak", "text"],
       maxBlocks: 2,
       solution: A.program([A.croak(A.look())]),
@@ -490,6 +500,7 @@ const FrogLevels = (function () {
         ["~#~", "~F~", "~o~", "~S~"],
       ],
       goal: END_ON_FLOWER,
+      requires: ["while", "look"],
       toolbox: ["hop", "while", "look", "compare"],
       maxBlocks: 4,
       solution: A.program([A.whileDo(A.compare(">", A.look(), 300), [A.hop()])]),
@@ -522,6 +533,7 @@ const FrogLevels = (function () {
       ],
       mist: 3,
       goal: END_ON_FLOWER,
+      requires: ["while", "look", "wait"],
       toolbox: ["hop", "while", "look", "compare", "wait"],
       maxBlocks: 8,
       solution: A.program([
@@ -556,6 +568,7 @@ const FrogLevels = (function () {
         ["~#~", "~F~", "~o~", "~o~", "~o~", "~o~", "~S~"],
       ],
       goal: END_ON_FLOWER,
+      requires: ["while", "look"],
       toolbox: ["hop", "while", "look", "compare"],
       maxBlocks: 4,
       starter: A.program([A.whileDo(A.compare("<", A.look(), 300), [A.hop()])]),
@@ -591,6 +604,7 @@ const FrogLevels = (function () {
         ["#~~~~", "ooooo", "o~~~o", "o~~~F", "S~~~~"],
       ],
       goal: REACH_FLOWER,
+      requires: ["forever", "if", "look"],
       toolbox: ["hop", "turn_left", "turn_right", "forever", "if", "if_else", "look", "compare"],
       maxBlocks: 6,
       solution: A.program([
@@ -625,6 +639,7 @@ const FrogLevels = (function () {
         ["#~~~~", "omooo", "o~~~o", "o~~~F", "S~~~~"],
       ],
       goal: REACH_FLOWER,
+      requires: ["forever", "if", "set"],
       toolbox: ["hop", "turn_left", "turn_right", "forever", "if", "if_else", "look", "compare", "logic", "not", "set", "var"],
       variables: ["distance"],
       maxBlocks: 11,
@@ -664,8 +679,8 @@ const FrogLevels = (function () {
       ],
       layouts: [moat(["~~~~~", "oooF~", "o~~~~", "o~~~~", "S~~~~"])],
       goal: END_ON_FLOWER,
+      requires: ["def", "call"],
       toolbox: ["def", "call", "kick", "wait", "stop", "turn_left", "turn_right", "repeat"],
-      requires: ["def"],
       maxBlocks: 9,
       starter: A.program([], { hop: [] }),
       solution: A.program(
@@ -703,6 +718,7 @@ const FrogLevels = (function () {
         ["ooo###", "o#o###", "o#oooF", "o#####", "S#####"],
       ],
       goal: REACH_FLOWER,
+      requires: ["forever", "if", "look"],
       toolbox: ["hop", "turn_left", "turn_right", "forever", "while", "if", "if_else", "look", "compare", "def", "call"],
       maxBlocks: 11,
       solution: A.program([
@@ -743,6 +759,7 @@ const FrogLevels = (function () {
         ["*#*#*", "*****", "*#*#*", "*###*", "*###S"],
       ],
       goal: { type: "reach", allFlies: true },
+      requires: ["forever", "look"],
       toolbox: ["hop", "turn_left", "turn_right", "forever", "while", "if", "if_else", "look", "compare", "def", "call"],
       maxBlocks: 7,
       maxSteps: 3000,
@@ -760,6 +777,35 @@ const FrogLevels = (function () {
 
   const byId = new Map(LEVELS.map((l) => [l.id, l]));
 
+  // What students call each required structure (the words on the block)
+  const BLOCK_NAMES = {
+    repeat: "repeat … times",
+    forever: "repeat forever",
+    while: "repeat while",
+    if: "if … then",
+    look: "distance ahead",
+    set: "set … to",
+    change: "change … by",
+    long_jump: "long jump",
+    def: "define function",
+    call: "call",
+    wait: "wait",
+    croak: "croak",
+  };
+  const blockName = (type) => BLOCK_NAMES[type] || type;
+
+  /** Required structures the program doesn't use (empty when it's allowed to win). */
+  function missingRequired(level, program) {
+    const used = FrogAst.typesUsed(program);
+    return (level.requires || []).filter((type) => !used.has(type));
+  }
+
+  /** "'a'", "'a' and 'b'", "'a', 'b' and 'c'" */
+  function listBlocks(types) {
+    const names = types.map((t) => `'${blockName(t)}'`);
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "";
+  }
+
   // ★ any win · ★★ within maxBlocks + STAR_SLACK · ★★★ within maxBlocks. Hints never cost stars.
   const STAR_SLACK = 2;
   const starTargets = (level) => ({ three: level.maxBlocks, two: level.maxBlocks + STAR_SLACK });
@@ -774,6 +820,9 @@ const FrogLevels = (function () {
     STAGES,
     LEVELS,
     STAR_SLACK,
+    blockName,
+    missingRequired,
+    listBlocks,
     starTargets,
     starsFor,
     get: (id) => byId.get(Number(id)),

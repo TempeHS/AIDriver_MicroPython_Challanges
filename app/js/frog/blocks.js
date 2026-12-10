@@ -339,6 +339,55 @@ const FrogBlocks = (function () {
     return entries[key];
   }
 
+  // What students call each block, for messages
+  const BLOCK_LABELS = {
+    frog_start: "▶ when run",
+    frog_hop: "hop",
+    frog_turn: "turn",
+    frog_long_jump: "long jump",
+    frog_kick: "kick legs",
+    frog_wait: "wait",
+    frog_stop: "stop",
+    frog_repeat: "repeat … times",
+    frog_forever: "repeat forever",
+    frog_while: "repeat while",
+    frog_if: "if … then",
+    frog_if_else: "if … then … else",
+    frog_compare: "compare",
+    frog_logic: "and / or",
+    frog_not: "not",
+    frog_look: "distance ahead",
+    frog_set: "set … to",
+    frog_change: "change … by",
+    frog_var: "variable",
+    frog_math: "maths",
+    frog_croak: "croak",
+    text: "text",
+    math_number: "number",
+    frog_def: "define function",
+    frog_call: "call",
+  };
+  const blockLabel = (type) => BLOCK_LABELS[type] || type;
+
+  /** Block types a level allows: its toolbox, plus the start block. */
+  function allowedTypes(level) {
+    const types = new Set(["frog_start"]);
+    for (const key of level.toolbox) {
+      const entry = toolboxBlock(key, level);
+      if (entry) types.add(entry.type);
+    }
+    return types;
+  }
+
+  /**
+   * Blocks in the workspace (or in the given blocks) that aren't in the level's
+   * left panel. Shadow blocks (the number and text slots inside other blocks) are fine.
+   */
+  function disallowedBlocks(level, blocks) {
+    const allowed = allowedTypes(level);
+    return blocks.filter((b) => !b.isShadow() && !allowed.has(b.type));
+  }
+
   /** All toolbox keys this file understands. */
   const TOOLBOX_KEYS = SECTIONS.flatMap(([, keys]) => keys);
 
@@ -598,6 +647,9 @@ const FrogBlocks = (function () {
     TOOLBOX_KEYS,
     register,
     toolboxFor,
+    allowedTypes,
+    disallowedBlocks,
+    blockLabel,
     toProgram,
     toWorkspaceJson,
   };

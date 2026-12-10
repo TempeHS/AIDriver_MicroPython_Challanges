@@ -138,3 +138,41 @@ describe("Reading the workspace", () => {
     expect(FrogBlocks.toProgram(ws).program.main.map((s) => s.type)).toEqual(["hop"]);
   });
 });
+
+describe("Only the level's blocks may be used", () => {
+  const levelCases = FrogLevels.LEVELS.map((l) => [l.id, l.title, l]);
+
+  test.each(levelCases)("level %i (%s): the solution only uses blocks from the left panel", (_id, _t, level) => {
+    const ws = workspaceFrom(FrogBlocks.toWorkspaceJson(level.solution));
+    expect(FrogBlocks.disallowedBlocks(level, ws.getAllBlocks(false)).map((b) => b.type)).toEqual([]);
+  });
+
+  test.each(levelCases.filter(([, , l]) => l.starter))("level %i (%s): the starter only uses blocks from the left panel", (_id, _t, level) => {
+    const ws = workspaceFrom(FrogBlocks.toWorkspaceJson(level.starter));
+    expect(FrogBlocks.disallowedBlocks(level, ws.getAllBlocks(false)).map((b) => b.type)).toEqual([]);
+  });
+
+  test("a block from a later level is caught", () => {
+    const level = FrogLevels.get(5); // hop and repeat only
+    const later = FrogLevels.get(8).solution; // uses repeat forever and turns
+    const ws = workspaceFrom(FrogBlocks.toWorkspaceJson(later));
+    const types = new Set(FrogBlocks.disallowedBlocks(level, ws.getAllBlocks(false)).map((b) => b.type));
+    expect(types).toEqual(new Set(["frog_forever", "frog_turn"]));
+  });
+
+  test("number and text slots inside blocks are always fine", () => {
+    const level = FrogLevels.get(5);
+    const ws = workspaceFrom(FrogBlocks.toWorkspaceJson(level.solution));
+    expect(ws.getAllBlocks(false).some((b) => b.type === "math_number")).toBe(true);
+    expect(FrogBlocks.disallowedBlocks(level, ws.getAllBlocks(false))).toEqual([]);
+  });
+
+  test("the start block is always allowed", () => {
+    expect(FrogBlocks.allowedTypes(FrogLevels.get(1)).has("frog_start")).toBe(true);
+  });
+
+  test("blocks are named the way students see them", () => {
+    expect(FrogBlocks.blockLabel("frog_forever")).toBe("repeat forever");
+    expect(FrogBlocks.blockLabel("frog_look")).toBe("distance ahead");
+  });
+});
