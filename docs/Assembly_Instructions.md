@@ -19,7 +19,7 @@
 
 **Slide the omni wheel onto the middle of the axle.**
 
-![Animation of omni wheel sliding onto the axel](images/attach_motors.gif "Animation of omni wheel sliding onto the axel")
+![Omni wheel sliding onto the middle of the axle](images/step_2_omni_axle.png "Omni wheel sliding onto the middle of the axle")
 
 **Assemble the main chassis.**
 
