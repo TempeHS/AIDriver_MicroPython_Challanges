@@ -243,7 +243,7 @@ Each `read_distance()` pings up to three times and ignores a single bad echo, so
 **How to fix:**
 
 1. Place a flat, hard object (a wall or a book) 10–50 cm in front of the sensor, facing it straight on.
-2. Check the wiring matches the [assembly instructions](Assembly_Instructions.md#step-8): VCC to 3.3V, TRIG to 6, ECHO to 7, GND to GND.
+2. Check the wiring matches the [assembly instructions](Assembly_Instructions.md#step-9): VCC to 3.3V, TRIG to 6, ECHO to 7, GND to GND.
 3. Double-check every pin again, at both ends of each cable. If the pins are all right and the robot still prints a `check wiring` or `check pins` message, replace the sensor's four cables with new ones.
 4. Turn on AIDriver debug and watch the messages:
 

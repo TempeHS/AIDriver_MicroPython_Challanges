@@ -21,12 +21,12 @@
 
 ![Omni wheel sliding onto the middle of the axle](images/step_2_omni_axle.png "Omni wheel sliding onto the middle of the axle")
 
+> [!Note]
+> Put the axle tabs in first. Then hold the omni wheel between the two tabs and slide the axle through the first tab, the wheel and the second tab. The wheel should sit in the middle of the axle and spin freely.
+
 ## Step 3
 
 **Assemble the main chassis.**
-
-> [!Note]
-> Put the axle tabs in first. Then hold the omni wheel between the two tabs and slide the axle through the first tab, the wheel and the second tab. The wheel should sit in the middle of the axle and spin freely.
 
 ![Step 3 Visual](images/step_2_omni.png "Step 3 Visual")
 
@@ -60,11 +60,18 @@
 
 ## Step 7
 
+**Fit the battery pack and the controller board.**
+
+1. Slide the 6x AA battery pack into its bracket.
+2. Slide the controller board into the bracket on the other side.
+
+## Step 8
+
 **Connect the wires to the screw terminals.**
 
 ![Screw terminals visual](images/screw_terminals.png "Screw terminals visual")
 
-## Step 8
+## Step 9
 
 **Attach the ultrasonic sensor to the robot and connect it to the processor.**
 
@@ -79,7 +86,13 @@ The robot uses an **RCWL-1601** ultrasonic sensor. Connect its **VCC to 3.3V, no
 | ECHO       | 7         |
 | GND        | GND       |
 
-## Step 9 - Test the Hardware
+## Step 10
+
+**Check your completed robot. It should look like this.**
+
+![Completed robot](images/step_10_completed_robot.png)
+
+## Step 11 - Test the Hardware
 
 Upload the hardware test program to your robot as `main.py`, then run it. If you can't use the simulator, see [Upload from Arduino MicroPython Lab](#upload-from-arduino-micropython-lab) at the bottom of this page.
 
