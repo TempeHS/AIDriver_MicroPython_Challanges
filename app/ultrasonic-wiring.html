@@ -167,7 +167,7 @@ const headers = [
 ];
 headers.forEach((h, g) => {
   h.x1 = h.x0 - 12; h.x2 = h.x0 + (h.names.length - 1) * PITCH + 12;
-  h.keys.forEach((k, i) => pins[k] = {x: h.x0 + i * PITCH, y: h.y, top: h.y === TOPY, g});
+  h.keys.forEach((k, i) => pins[k] = {x: h.x0 + i * PITCH, y: h.y, top: h.y === TOPY, g, name: h.names[i]});
 });
 // bracket under (top strips) or over (bottom strips) a group's labels, with its name
 function groupSvg(h, col, w, fill) {
@@ -315,14 +315,26 @@ function render(animate) {
   });
   // highlight rings
   const ring = (x, y, col, r = 15) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="4">${reduce ? '' : `<animate attributeName="r" values="${r - 1};${r + 3};${r - 1}" dur="1.4s" repeatCount="indefinite"/>`}</circle>`;
+  // a coloured tag behind a pin's printed label, pulsing in time with the ring
+  // (labels are rotated: sensor and bottom-strip labels run up from y0, top-strip labels run down)
+  const tag = (x, y0, up, txt, col, ink) => {
+    const len = txt.length * 8.4, y = up ? y0 - len - 5 : y0 - 5;
+    const t = `transform="translate(${x + 4} ${y0}) rotate(-90)"${up ? '' : ' text-anchor="end"'}`;
+    return `<rect x="${x - 9}" y="${y}" width="17" height="${len + 10}" rx="5" fill="${col}">${reduce ? '' : '<animate attributeName="opacity" values=".45;1;.45" dur="1.4s" repeatCount="indefinite"/>'}</rect>
+    <text class="silk" ${t} style="fill:${ink}">${txt}</text>`;
+  };
+  const boardTag = (p, col, ink) => p.top ? tag(p.x, 160, false, p.name, col, ink) : tag(p.x, 482, true, p.name, col, ink);
+  const sensorTag = i => tag(sx(i), 160, true, SNAMES[i], 'var(--hi)', '#14181c');
+  if (cur === 0) SNAMES.forEach((_, i) => marks += sensorTag(i));
   if (st.add) {
     const w = W[st.add], p = pins[w.to];
+    marks += boardTag(p, 'var(--hi)', '#14181c') + sensorTag(w.from);
     marks += ring(p.x, p.y, 'var(--hi)') + ring(sx(w.from), 184, 'var(--hi)', 11);
   }
   if (cur === 0) marks += `<rect x="${SX0 - 16}" y="166" width="${3 * PITCH + 32}" height="38" rx="10" fill="none" stroke="var(--hi)" stroke-width="4"/>`;
   if (m) m.bad.forEach((k, j) => {
     const p = pins[targets[k]];
-    marks += ring(p.x, p.y, 'var(--bad)', 11);
+    marks += ring(p.x, p.y, 'var(--bad)', 11) + boardTag(p, 'var(--bad)', '#fff');
     const y = p.top ? 80 : 560, x = p.x + (m.bad.length > 1 && j === 0 ? -22 : 22);
     marks += `<g transform="translate(${x} ${y})"><circle r="11" fill="var(--bad)" stroke="var(--case)" stroke-width="2"/><path d="M-5 -5L5 5M5 -5L-5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`;
   });
