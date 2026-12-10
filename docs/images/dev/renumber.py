@@ -13,6 +13,7 @@ BADGES = {                       # image -> step number shown in its badge
     "step_2_omni.png": 3,
     "step_3_omni.png": 4,
     "step_4a_omni.png": 5,
+    "step_4b_omni.png": 5,
     "step_5_wheels.png": 6,
 }
 

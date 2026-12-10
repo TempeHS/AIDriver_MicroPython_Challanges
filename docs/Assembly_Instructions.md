@@ -53,8 +53,6 @@
 
 **Attach the wheels to the motors.**
 
-![Animation of the wheels being attached to the motor](images/attach_wheels.gif "Animation of the wheels being attached to the motor")
-
 > [!Note]
 > Line up the flat sides of the motor shaft with the hole in the wheel, then push the wheel straight on. Hold the motor while you push and don't twist the wheel, as this can break the plastic gears inside the motor.
 
