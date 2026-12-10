@@ -45,7 +45,7 @@ The level is a grid of tiles:
 
 **Frog abilities:** hop forward one pad, turn left or right 90°, look ahead, croak (print a message). Looking ahead gives the distance in mm to the nearest log or the pond's edge (**1 pad = 300 mm**), measured from the middle of the frog's pad: a log on the next pad reads 150 mm. Like the robot's sensor, the eyes see over water, so water isn't an obstacle to them.
 
-**Run ends when** the frog reaches the flower (with all flies if required), splashes, bonks, the program finishes, or the **step limit** (e.g. 200 actions) is hit. The step limit catches infinite loops.
+**Run ends when** the program finishes, the frog splashes or bonks, or the **step limit** (e.g. 200 actions) is hit. The step limit catches infinite loops. Most levels are won by **stopping on the flower** when the program ends: their ponds have a ring of water round the lily pads, so a hop too many splashes. Levels built on "repeat forever" (which never finishes by itself) end as soon as the frog reaches the flower, and Eat Every Fly ends with the last fly.
 
 **Stars:** ★ solved, ★★ within the block limit, ★★★ no hints used.
 

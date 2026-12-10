@@ -6,7 +6,8 @@
 
 const { loadFrog, runOnAllLayouts } = require("../helpers/load-frog");
 
-const { FrogAst: A, FrogPond, FrogInterpreter, FrogLevels } = loadFrog();
+const { FrogAst, FrogPond, FrogInterpreter, FrogLevels } = loadFrog();
+const A = FrogAst;
 
 const level = (rows, extra = {}) => ({
   id: "test",
@@ -22,6 +23,25 @@ describe("Every level", () => {
     const ids = FrogLevels.LEVELS.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const l of FrogLevels.LEVELS) expect(FrogLevels.stage(l.stage)).toBeDefined();
+  });
+
+  test("has a goal, an explanation and step-by-step instructions", () => {
+    for (const l of FrogLevels.LEVELS) {
+      expect({ id: l.id, task: typeof l.task, explain: l.explain.length > 0, steps: l.steps.length >= 3 })
+        .toEqual({ id: l.id, task: "string", explain: true, steps: true });
+    }
+  });
+
+  test("feedback stands on its own: no pointing to challenges or other levels", () => {
+    // One-word titles ("Dodge", "Stairs") are ordinary words, so only check longer ones
+    const titles = FrogLevels.LEVELS.map((l) => l.title).filter((t) => t.includes(" "));
+    for (const l of FrogLevels.LEVELS) {
+      const text = [l.task, ...l.explain, ...l.steps, ...(l.hints || []), l.pythonNote || ""].join(" ");
+      expect({ id: l.id, challenge: /Challenge/.test(text) }).toEqual({ id: l.id, challenge: false });
+      for (const title of titles.filter((t) => t !== l.title)) {
+        expect({ id: l.id, mentions: text.includes(title) ? title : null }).toEqual({ id: l.id, mentions: null });
+      }
+    }
   });
 
   test("each stage ends with a Fix the Frog level, except functions and algorithms", () => {
@@ -62,6 +82,32 @@ describe("Every level", () => {
         FrogInterpreter.runToEnd(replay, new FrogPond(lvl, i), { maxSteps: lvl.maxSteps }).status === "won",
       );
       if (lvl.goal.croak !== "distance") expect({ level: lvl.id, allWin: wins.every(Boolean) }).toEqual({ level: lvl.id, allWin: false });
+    }
+  });
+});
+
+describe("Hopping too far", () => {
+  test("an extra hop past the flower lands in the water", () => {
+    const lvl = FrogLevels.get(1);
+    const r = FrogInterpreter.runToEnd(A.program([A.hop(), A.hop(), A.hop(), A.hop()]), new FrogPond(lvl));
+    expect(r.status).toBe("lost");
+    expect(r.message).toMatch(/hopped past the flower into the water/);
+  });
+
+  test("stopping on the flower wins", () => {
+    const lvl = FrogLevels.get(1);
+    const r = FrogInterpreter.runToEnd(A.program([A.hop(), A.hop(), A.hop()]), new FrogPond(lvl));
+    expect(r.message).toBe("The frog stopped on the flower!");
+  });
+
+  test("levels won by stopping on the flower have water all round the pads", () => {
+    const stopLevels = FrogLevels.LEVELS.filter((l) => l.goal.type === "end" && l.goal.flower && !FrogAst.typesUsed(l.solution).has("look"));
+    expect(stopLevels.length).toBeGreaterThan(5);
+    for (const lvl of stopLevels) {
+      for (const rows of lvl.layouts) {
+        const edge = [rows[0], rows[rows.length - 1], ...rows.map((r) => r[0] + r[r.length - 1])].join("");
+        expect({ level: lvl.id, edge: /^~+$/.test(edge) }).toEqual({ level: lvl.id, edge: true });
+      }
     }
   });
 });

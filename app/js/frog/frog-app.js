@@ -105,6 +105,8 @@ const FrogApp = (function () {
       renderer: "zelos",
       theme,
       trashcan: true,
+      // Only one "when run" block, and it can't be deleted (see lockStart)
+      maxInstances: { frog_start: 1 },
       sounds: false,
       zoom: { controls: true, wheel: false, startScale: 0.75, maxScale: 2, minScale: 0.4 },
       move: { scrollbars: true, drag: true, wheel: true },
@@ -149,6 +151,7 @@ const FrogApp = (function () {
     $("btnPrev").addEventListener("click", () => goTo(FrogLevels.prev(state.level.id)));
     $("btnNext").addEventListener("click", () => goTo(FrogLevels.next(state.level.id)));
     $("btnHint").addEventListener("click", showHint);
+    $("btnInstructions").addEventListener("click", showInstructions);
     $("btnResetBlocks").addEventListener("click", resetBlocks);
     $("btnCopyPython").addEventListener("click", copyPython);
     $("showSetup").addEventListener("change", () => updatePython());
@@ -184,7 +187,8 @@ const FrogApp = (function () {
     const stage = FrogLevels.stage(level.stage);
     $("levelSelect").value = String(level.id);
     $("levelStage").textContent = `Stage ${stage.id}: ${stage.title} · prepares for ${stage.prepares}`;
-    $("levelIntro").textContent = level.intro;
+    $("levelTask").textContent = level.task;
+    fillInstructions(level);
     $("hintText").classList.add("d-none");
     $("hintText").textContent = "";
     $("btnHint").disabled = !level.hints || level.hints.length === 0;
@@ -198,6 +202,36 @@ const FrogApp = (function () {
 
     loadBlocks(level, FrogProgress.loadWorkspace(level.id));
     resetPond();
+
+    // First visit: open the instructions
+    if (!FrogProgress.seenInstructions(level.id)) {
+      FrogProgress.markInstructionsSeen(level.id);
+      showInstructions();
+    }
+  }
+
+  function fillInstructions(level) {
+    $("levelInfoTitle").textContent = `Level ${level.id}: ${level.title}`;
+    $("levelInfoGoal").textContent = `Goal: ${level.task}`;
+    const explain = $("levelInfoExplain");
+    explain.innerHTML = "";
+    level.explain.forEach((text) => {
+      const para = document.createElement("p");
+      para.textContent = text;
+      explain.appendChild(para);
+    });
+    const steps = $("levelInfoSteps");
+    steps.innerHTML = "";
+    level.steps.forEach((text) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      steps.appendChild(item);
+    });
+  }
+
+  function showInstructions() {
+    if (typeof bootstrap === "undefined") return;
+    bootstrap.Modal.getOrCreateInstance($("levelInfo")).show();
   }
 
   /** Default blocks for a level: its starter, or an empty start block. */
@@ -222,6 +256,9 @@ const FrogApp = (function () {
       for (const name of level.variables || []) {
         if (!vars.getVariable(name)) vars.createVariable(name);
       }
+      lockStart(ws);
+      // The bin belongs to this level: don't carry blocks over from the last one
+      if (ws.trashcan) ws.trashcan.emptyContents();
     } finally {
       Blockly.Events.enable();
       state.loading = false;
@@ -231,6 +268,19 @@ const FrogApp = (function () {
     ws.clearUndo();
     ws.scrollCenter();
     updatePython();
+  }
+
+  /** Make sure there's a "when run" block, and that it can't be deleted. */
+  function lockStart(ws) {
+    let starts = ws.getBlocksByType("frog_start", false);
+    if (starts.length === 0) {
+      const block = ws.newBlock("frog_start");
+      block.initSvg();
+      block.render();
+      block.moveBy(30, 30);
+      starts = [block];
+    }
+    starts[0].setDeletable(false);
   }
 
   function resetBlocks() {
@@ -433,7 +483,7 @@ const FrogApp = (function () {
         state.nextLayout = j;
         showResult(
           "lost",
-          `Your frog solved pond ${layoutIndex + 1}, but the pond changes! On pond ${j + 1}: ${other.message} Press Run to watch it.`,
+          `Your program worked on this pond, but not on pond ${j + 1}, where things are in different places. On pond ${j + 1}: ${other.message} Press Run to watch pond ${j + 1}.`,
         );
         return;
       }

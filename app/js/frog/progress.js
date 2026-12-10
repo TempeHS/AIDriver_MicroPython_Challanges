@@ -15,9 +15,9 @@ const FrogProgress = (function () {
   function read() {
     try {
       const data = JSON.parse(localStorage.getItem(KEY) || "{}");
-      return { stars: data.stars || {}, last: data.last || null };
+      return { stars: data.stars || {}, last: data.last || null, seen: data.seen || {} };
     } catch (e) {
-      return { stars: {}, last: null };
+      return { stars: {}, last: null, seen: {} };
     }
   }
 
@@ -49,6 +49,17 @@ const FrogProgress = (function () {
 
     totalStars() {
       return Object.values(read().stars).reduce((a, b) => a + b, 0);
+    },
+
+    /** Has the student already seen this level's instructions? */
+    seenInstructions(levelId) {
+      return !!read().seen[levelId];
+    },
+
+    markInstructionsSeen(levelId) {
+      const data = read();
+      data.seen[levelId] = true;
+      write(data);
     },
 
     lastLevel() {

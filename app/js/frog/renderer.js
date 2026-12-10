@@ -13,6 +13,7 @@ const FrogRenderer = (function () {
   const T = 64; // Tile size in SVG units
   const MARGIN = 22; // Reed bank around the pond
   const DIR_NAMES = ["north", "east", "south", "west"];
+  const PAUSE = 180; // ms between moves at Normal speed
 
   function el(name, attrs = {}, parent = null) {
     const node = document.createElementNS(NS, name);
@@ -254,6 +255,8 @@ const FrogRenderer = (function () {
   Renderer.prototype.play = async function (events) {
     for (const e of events) {
       await this.playOne(e);
+      // A short pause after each move, so it's easy to follow
+      await sleep(this.ms(PAUSE));
     }
     this.describe();
   };
@@ -272,13 +275,13 @@ const FrogRenderer = (function () {
       case "look":
         return this.look(e);
       case "croak":
-        return this.bubble(String(e.value), 700);
+        return this.bubble(String(e.value), 1300);
       case "wait":
-        return e.moving ? undefined : sleep(this.ms(Math.min(e.seconds, 2) * 250));
+        return e.moving ? undefined : sleep(this.ms(Math.min(e.seconds, 2) * 450));
       case "kick":
         return this.wiggle();
       case "stop":
-        return sleep(this.ms(80));
+        return sleep(this.ms(150));
       default:
         return undefined;
     }
@@ -289,7 +292,7 @@ const FrogRenderer = (function () {
     const [x1, y1] = centre(e.to.x, e.to.y);
     const pads = Math.max(Math.abs(e.to.x - e.from.x), Math.abs(e.to.y - e.from.y));
     const lift = this.reducedMotion ? 0 : 0.25 + 0.1 * (pads - 1);
-    return tween(this.ms(320 + 120 * (pads - 1)), (t) => {
+    return tween(this.ms(650 + 220 * (pads - 1)), (t) => {
       const k = ease(t);
       this.frogState.x = x0 + (x1 - x0) * k;
       this.frogState.y = y0 + (y1 - y0) * k;
@@ -301,7 +304,7 @@ const FrogRenderer = (function () {
   Renderer.prototype.turn = function (e) {
     const a0 = this.frogState.angle;
     const a1 = a0 + (e.dir === "left" ? -90 : 90);
-    return tween(this.ms(240), (t) => {
+    return tween(this.ms(500), (t) => {
       this.frogState.angle = a0 + (a1 - a0) * ease(t);
       this.applyFrog();
     });
@@ -312,14 +315,14 @@ const FrogRenderer = (function () {
     const [tx, ty] = centre(e.toward.x, e.toward.y);
     const dx = (tx - x0) * 0.3;
     const dy = (ty - y0) * 0.3;
-    await tween(this.ms(160), (t) => {
+    await tween(this.ms(300), (t) => {
       this.frogState.x = x0 + dx * t;
       this.frogState.y = y0 + dy * t;
       this.applyFrog();
     });
     const text = el("text", { class: "bonk", x: x0 + dx * 1.6, y: y0 + dy * 1.6, "text-anchor": "middle" }, this.fxLayer);
     text.textContent = "BONK!";
-    await tween(this.ms(200), (t) => {
+    await tween(this.ms(400), (t) => {
       this.frogState.x = x0 + dx * (1 - t);
       this.frogState.y = y0 + dy * (1 - t);
       this.applyFrog();
@@ -329,7 +332,7 @@ const FrogRenderer = (function () {
   Renderer.prototype.splash = async function () {
     const { x, y } = this.frogState;
     const rings = [0, 1, 2].map(() => el("circle", { class: "ripple", cx: x, cy: y, r: 4 }, this.fxLayer));
-    await tween(this.ms(600), (t) => {
+    await tween(this.ms(1000), (t) => {
       rings.forEach((ring, i) => {
         const k = Math.max(0, t - i * 0.15);
         ring.setAttribute("r", 4 + k * 30);
@@ -361,7 +364,7 @@ const FrogRenderer = (function () {
     el("line", { x1: x, y1: y, x2, y2 }, g);
     const label = el("text", { x: x2, y: y2 - 8, "text-anchor": "middle" }, g);
     label.textContent = e.value === -1 ? `-1 (${e.reason})` : `${e.value} mm`;
-    await sleep(this.ms(420));
+    await sleep(this.ms(900));
     g.remove();
   };
 
@@ -381,7 +384,7 @@ const FrogRenderer = (function () {
 
   Renderer.prototype.wiggle = function () {
     const base = this.frogState.scale;
-    return tween(this.ms(160), (t) => {
+    return tween(this.ms(300), (t) => {
       this.frogState.scale = base * (1 + 0.06 * Math.sin(t * Math.PI * 4));
       this.applyFrog();
     });

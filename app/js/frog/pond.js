@@ -150,7 +150,12 @@ const FrogPond = (function () {
     this.frog.y = to.y;
 
     if (this.tileAt(to.x, to.y) === "water") {
-      this.lose("Splash! The frog landed in the water.");
+      const wasOnFlower = this.flower && from.x === this.flower.x && from.y === this.flower.y;
+      this.lose(
+        wasOnFlower
+          ? "Splash! The frog hopped past the flower into the water. It needs to stop on the flower."
+          : "Splash! The frog landed in the water.",
+      );
       return [{ type, from, to, outcome: "splash" }];
     }
 
@@ -316,7 +321,7 @@ const FrogPond = (function () {
       this.lose("The program finished before the frog reached its goal.");
       return;
     }
-    this.win("Level complete!");
+    this.win(goal.flower ? "The frog stopped on the flower!" : "Level complete!");
   };
 
   /** Plain summary of where things are, for the renderer. */

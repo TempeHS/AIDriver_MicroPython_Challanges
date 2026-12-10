@@ -14,7 +14,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
       rel="stylesheet"
     />
-    <link href="css/frog.css?v=3" rel="stylesheet" />
+    <link href="css/frog.css?v=4" rel="stylesheet" />
   </head>
   <body class="bg-dark text-light frog-page">
     <nav class="navbar navbar-expand-lg navbar-dark bg-success">
@@ -272,7 +272,12 @@
           </button>
         </div>
       </div>
-      <p class="level-intro mb-0 mt-2" id="levelIntro"></p>
+      <div class="d-flex align-items-start gap-2 mt-2">
+        <p class="level-task mb-0" id="levelTask"></p>
+        <button class="btn btn-sm btn-outline-light flex-shrink-0" id="btnInstructions">
+          <i class="bi bi-info-circle me-1"></i>Instructions
+        </button>
+      </div>
       <p class="hint-text mb-0 mt-1 d-none" id="hintText"></p>
     </header>
 
@@ -370,6 +375,30 @@
 
     <div class="visually-hidden" aria-live="polite" id="liveStatus"></div>
 
+    <!-- Level instructions: shown the first time a level opens -->
+    <div class="modal fade" id="levelInfo" tabindex="-1" aria-labelledby="levelInfoTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content text-bg-dark level-info">
+          <div class="modal-header">
+            <h2 class="modal-title fs-4" id="levelInfoTitle"></h2>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="level-info-goal" id="levelInfoGoal"></p>
+            <h3 class="fs-5"><i class="bi bi-lightbulb me-2"></i>What you need to know</h3>
+            <div id="levelInfoExplain"></div>
+            <h3 class="fs-5 mt-3"><i class="bi bi-list-ol me-2"></i>How to do it</h3>
+            <ol id="levelInfoSteps" class="mb-0"></ol>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+              Let's go <i class="bi bi-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Help -->
     <div class="offcanvas offcanvas-end text-bg-dark" tabindex="-1" id="frogHelp" aria-labelledby="frogHelpLabel">
       <div class="offcanvas-header">
@@ -380,7 +409,7 @@
         <ol>
           <li>Drag blocks from the left and snap them under <strong>▶ when run</strong>.</li>
           <li>Press <strong>Run</strong> to watch the frog, or <strong>Step</strong> to run one block at a time.</li>
-          <li>Get the frog to the flower (or eat the flies) without splashing into the water or bonking into a log.</li>
+          <li>Stop the frog on the flower (or eat the flies) without splashing into the water or bonking into a log.</li>
         </ol>
         <p>The <strong>AIDriver Python</strong> panel shows your blocks as the code your robot runs. Click a block to see its lines.</p>
         <p>One pad is 300 mm. The frog's eyes work like the robot's ultrasonic sensor: they only see straight ahead, and read -1 in mist.</p>
@@ -403,13 +432,13 @@
       }
     </script>
     <script src="js/frog/ast.js?v=1"></script>
-    <script src="js/frog/pond.js?v=1"></script>
+    <script src="js/frog/pond.js?v=3"></script>
     <script src="js/frog/interpreter.js?v=2"></script>
     <script src="js/frog/python-generator.js?v=2"></script>
-    <script src="js/frog/levels.js?v=2"></script>
+    <script src="js/frog/levels.js?v=4"></script>
     <script src="js/frog/blocks.js?v=2"></script>
-    <script src="js/frog/renderer.js?v=1"></script>
-    <script src="js/frog/progress.js?v=1"></script>
-    <script src="js/frog/frog-app.js?v=3"></script>
+    <script src="js/frog/renderer.js?v=3"></script>
+    <script src="js/frog/progress.js?v=2"></script>
+    <script src="js/frog/frog-app.js?v=5"></script>
   </body>
 </html>
