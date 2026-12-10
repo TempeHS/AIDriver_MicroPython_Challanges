@@ -23,6 +23,42 @@ const FrogRenderer = (function () {
   }
 
   const centre = (x, y) => [x * T + T / 2, y * T + T / 2];
+
+  // ---------- Frog legs ----------
+  // Right-hand legs as points for "M hip Q control knee Q control foot" (the
+  // left legs are mirrored). The frog faces north, so "back" is +y.
+  const LEG_POSES = {
+    backRest: [12, 8, 26, 10, 28, 24, 22, 26, 18, 20],
+    backCrouch: [12, 8, 24, 6, 24, 18, 18, 20, 15, 15], // folded tight before take-off
+    backKick: [12, 8, 20, 20, 17, 34, 21, 40, 15, 42], // pushed straight out behind
+    frontRest: [10, -8, 20, -10, 22, -18],
+    frontReach: [10, -8, 15, -18, 13, -29], // stretched forward to land
+  };
+  const lerpPoints = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const smooth = (k) => k * k * (3 - 2 * k);
+  const phase = (t, from, to) => smooth(Math.min(1, Math.max(0, (t - from) / (to - from))));
+
+  /** Path for a leg from its points; side is 1 (right) or -1 (left). */
+  function legPath(p, side) {
+    const x = (i) => p[i] * side;
+    let d = `M${x(0)} ${p[1]} Q${x(2)} ${p[3]} ${x(4)} ${p[5]}`;
+    if (p.length > 6) d += ` Q${x(6)} ${p[7]} ${x(8)} ${p[9]}`;
+    return d;
+  }
+
+  /**
+   * Leg pose through a jump (t from 0 to 1): crouch, kick out behind while the
+   * front legs reach forward, then fold back in to land.
+   * @returns {{back: number, front: number}} back: -1 crouched … 0 rest … 1 kicked; front: 0 rest … 1 reaching
+   */
+  function jumpPose(t) {
+    let back;
+    if (t < 0.15) back = -phase(t, 0, 0.15);
+    else if (t < 0.35) back = -1 + 2 * phase(t, 0.15, 0.35);
+    else back = 1 - phase(t, 0.7, 1);
+    const front = phase(t, 0.25, 0.55) - phase(t, 0.85, 1);
+    return { back, front };
+  }
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const frame = (fn) =>
     typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16);
@@ -209,10 +245,13 @@ const FrogRenderer = (function () {
     const frog = el("g", { class: "frog" }, svg);
     const body = el("g", { class: "frog-body" }, frog);
     const legs = el("g", { class: "legs" }, body);
-    el("path", { d: "M-12 8 q -14 2 -16 16 q 6 2 10 -4" }, legs);
-    el("path", { d: "M12 8 q 14 2 16 16 q -6 2 -10 -4" }, legs);
-    el("path", { d: "M-10 -8 q -10 -2 -12 -10" }, legs);
-    el("path", { d: "M10 -8 q 10 -2 12 -10" }, legs);
+    this.legNodes = {
+      backLeft: el("path", {}, legs),
+      backRight: el("path", {}, legs),
+      frontLeft: el("path", {}, legs),
+      frontRight: el("path", {}, legs),
+    };
+    this.setLegs(0, 0);
     el("ellipse", { class: "skin", cx: 0, cy: 2, rx: 15, ry: 18 }, body);
     el("circle", { class: "spot", cx: -5, cy: 8, r: 2.5 }, body);
     el("circle", { class: "spot", cx: 6, cy: 4, r: 2 }, body);
@@ -222,6 +261,22 @@ const FrogRenderer = (function () {
     el("circle", { class: "pupil", cx: 8, cy: -15, r: 2.6 }, body);
     el("path", { class: "mouth", d: "M-6 -6 q 6 4 12 0" }, body);
     return frog;
+  };
+
+  /**
+   * Pose the legs.
+   * @param {number} back -1 crouched, 0 at rest, 1 kicked out behind
+   * @param {number} front 0 at rest, 1 reaching forward
+   */
+  Renderer.prototype.setLegs = function (back, front) {
+    if (!this.legNodes) return;
+    const P = LEG_POSES;
+    const b = back < 0 ? lerpPoints(P.backRest, P.backCrouch, -back) : lerpPoints(P.backRest, P.backKick, back);
+    const f = lerpPoints(P.frontRest, P.frontReach, front);
+    this.legNodes.backRight.setAttribute("d", legPath(b, 1));
+    this.legNodes.backLeft.setAttribute("d", legPath(b, -1));
+    this.legNodes.frontRight.setAttribute("d", legPath(f, 1));
+    this.legNodes.frontLeft.setAttribute("d", legPath(f, -1));
   };
 
   Renderer.prototype.applyFrog = function () {
@@ -298,6 +353,10 @@ const FrogRenderer = (function () {
       this.frogState.y = y0 + (y1 - y0) * k;
       this.frogState.scale = 1 + lift * Math.sin(Math.PI * t);
       this.applyFrog();
+      if (!this.reducedMotion) {
+        const pose = jumpPose(t);
+        this.setLegs(pose.back, pose.front);
+      }
     });
   };
 
@@ -387,6 +446,8 @@ const FrogRenderer = (function () {
     return tween(this.ms(300), (t) => {
       this.frogState.scale = base * (1 + 0.06 * Math.sin(t * Math.PI * 4));
       this.applyFrog();
+      // Two quick kicks of the back legs
+      if (!this.reducedMotion) this.setLegs(t >= 1 ? 0 : Math.abs(Math.sin(t * Math.PI * 2)) * 0.8, 0);
     });
   };
 

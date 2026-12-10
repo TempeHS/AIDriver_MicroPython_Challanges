@@ -38,14 +38,14 @@
 
 **First insert the two motors into the 3D motor clip.**
 
-![Animation of the motors being attached](images/attach_motors.gif "Animation of the motors being attached")
+![Step 4 Visual: motors in the motor clip](images/step_4a_omni.png "Step 4 Visual: motors in the motor clip")
 
 > [!Note]
 > Fit the motors so both sets of wires point towards the middle of the robot. The two motors face opposite ways, so one of them goes in upside down.
 
 **Second attach the motor clip to the chassis.**
 
-![Step 4 Visual](images/step_4_omni.png "Step 4 Visual")
+![Step 4 Visual: motor clip on the chassis](images/step_4b_omni.png "Step 4 Visual: motor clip on the chassis")
 
 ## Step 5
 
