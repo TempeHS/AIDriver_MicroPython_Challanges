@@ -129,7 +129,7 @@ svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
           <tr><td class="pin" data-l="Terminal">A−</td><td data-l="Wire">Black</td><td data-l="From">Right motor</td><td data-l="What it does">Motor channel A, the right wheel.</td></tr>
           <tr><td class="pin" data-l="Terminal">B+</td><td data-l="Wire">Red</td><td data-l="From">Left motor</td><td data-l="What it does">Motor channel B, the left wheel.</td></tr>
           <tr><td class="pin" data-l="Terminal">B−</td><td data-l="Wire">Black</td><td data-l="From">Left motor</td><td data-l="What it does">Motor channel B, the left wheel.</td></tr>
-          <tr><td class="pin" data-l="Terminal">DC jack</td><td data-l="Wire">Barrel plug</td><td data-l="From">Battery pack</td><td data-l="What it does">Powers the RP2040 board. Plugs into the bottom board, next to the USB socket.</td></tr>
+          <tr><td class="pin" data-l="Terminal">DC jack</td><td data-l="Wire">Barrel plug</td><td data-l="From">Battery pack</td><td data-l="What it does">Powers the RP2040 board. Its wires come out of VIN and GND with the battery wires.</td></tr>
         </tbody>
       </table>
     </div>
@@ -155,13 +155,13 @@ const W = {
   an: {from: 'rm', col: BLACK, ex: 712, ey: 304, lane: 600, hole: 3, name: 'Black'},
   bp: {from: 'lm', col: RED,   ex: 712, ey: 470, lane: 620, hole: 4, name: 'Red'},
   bn: {from: 'lm', col: BLACK, ex: 712, ey: 494, lane: 580, hole: 5, name: 'Black'},
-  vin: {from: 'bat', col: RED,   ex: 700, ey: 104, lane: 590, hole: 1, name: 'Red'},
-  gnd: {from: 'bat', col: BLACK, ex: 700, ey: 78,  lane: 560, hole: 0, name: 'Black'}
+  vin: {from: 'bat', col: RED,   ex: 700, ey: 104, lane: 640, hole: 1, dy: 5, name: 'Red'},   // dy: lower half of the hole,
+  gnd: {from: 'bat', col: BLACK, ex: 700, ey: 78,  lane: 612, hole: 0, dy: 5, name: 'Black'}  // the barrel-plug lead shares it
 };
 const ORDER = ['ap', 'an', 'bp', 'bn', 'vin', 'gnd'];
 
 function route(w, hole, lane = w.lane) {
-  const y = PY(hole);
+  const y = PY(hole) + (w.dy || 0);
   if (w.ey === y) return [[w.ex, w.ey], [HOLE_X, y]];
   return [[w.ex, w.ey], [lane, w.ey], [lane, y], [HOLE_X, y]];
 }
@@ -179,10 +179,10 @@ function rounded(pts, r) {
 
 // ---- static drawing ----
 // the RP2040 board under the shield: its DC jack and USB socket stick out past the shield's edge
-const JACK = {x: 478, y: 51};
+const JACK = {x: 478, y: 116};
 function boardSvg() {
-  let s = `<rect x="420" y="36" width="${JACK.x - 420}" height="30" rx="3" fill="#0b0b0b" stroke="#555b62" stroke-width="2"/>
-  <rect x="425" y="92" width="52" height="48" rx="3" fill="#b7bfc6" stroke="#7b858e" stroke-width="2"/><rect x="432" y="102" width="38" height="28" rx="2" fill="#8b949c"/>
+  let s = `<rect x="420" y="${JACK.y - 16}" width="${JACK.x - 420}" height="32" rx="3" fill="#0b0b0b" stroke="#555b62" stroke-width="2"/>
+  <rect x="425" y="478" width="52" height="48" rx="3" fill="#b7bfc6" stroke="#7b858e" stroke-width="2"/><rect x="432" y="488" width="38" height="28" rx="2" fill="#8b949c"/>
   <rect x="20" y="30" width="430" height="580" rx="18" fill="var(--board)"/>
   <rect x="20" y="30" width="430" height="580" rx="18" fill="none" stroke="#555b62" stroke-width="3"/>`;
   // a few board details so it reads as a circuit board
@@ -190,7 +190,7 @@ function boardSvg() {
   for (let i = 0; i < 8; i++) s += `<rect x="${78 + i * 14}" y="462" width="6" height="8" fill="#9aa2aa"/><rect x="${78 + i * 14}" y="540" width="6" height="8" fill="#9aa2aa"/>`;
   s += `<rect x="44" y="60" width="16" height="230" rx="2" fill="#0b0b0b"/><rect x="44" y="330" width="16" height="200" rx="2" fill="#0b0b0b"/>`;
   s += `<text class="silk" x="235" y="590" text-anchor="middle" opacity=".75">AIDriver motor shield</text>`;
-  s += `<text class="silk" x="436" y="56" text-anchor="end">DC jack</text><text class="silk" x="416" y="121" text-anchor="end">USB</text>`;
+  s += `<text class="silk" x="438" y="${JACK.y + 5}" text-anchor="end">DC jack</text><text class="silk" x="416" y="507" text-anchor="end">USB</text>`;
   // terminal block: green housing, ribs between positions, wire openings on the right
   s += `<rect x="334" y="150" width="78" height="310" rx="6" fill="#6cc58a" stroke="#2e7d4a" stroke-width="2.5"/>`;
   for (let i = 1; i < 6; i++) s += `<line x1="336" y1="${PY(i) - 25}" x2="410" y2="${PY(i) - 25}" stroke="#2e7d4a" stroke-width="2"/>`;
@@ -241,12 +241,12 @@ const STEPS = [
   {nav: 'B−', count: 'Wire 4 of 6', head: pair('bn', 'Left motor black'), add: 'bn',
    text: `<p>The left motor's <b>black</b> wire goes into <b>B−</b>, the last hole, at the end furthest from the board's edge.</p>`},
   {nav: 'VIN', count: 'Wire 5 of 6', head: pair('vin', 'Battery red'), add: 'vin',
-   text: `<p>The battery wires go in last, so nothing has power while you work. The battery pack has two leads joined together: a red and black pair with bare ends, and a barrel plug. The pair with bare ends goes into the terminal: <b>red</b> into <b>VIN</b>.</p>
+   text: `<p>The battery wires go in last, so nothing has power while you work. The battery pack's wires are soldered to a barrel-plug lead, so each joined end has two wires. The <b>red</b> pair goes into <b>VIN</b>.</p>
    <div class="note warn"><b>Batteries out</b>Keep the batteries out of the pack until all six wires are in and checked.</div>`},
   {nav: 'GND', count: 'Wire 6 of 6', head: pair('gnd', 'Battery black'), add: 'gnd',
-   text: `<p>The battery pack's <b>black</b> wire goes into <b>GND</b>, the hole at the end nearest the board's edge.</p>`},
+   text: `<p>The battery pack's <b>black</b> pair goes into <b>GND</b>, the hole at the end nearest the board's edge.</p>`},
   {nav: 'DC jack', count: 'Last connection', head: 'Battery barrel plug <span class="arrow">→</span> DC jack', dc: true,
-   text: `<p>Push the battery pack's <b>barrel plug</b> all the way into the <b>DC jack</b> on the RP2040 board. The jack is on the bottom board, under the motor shield, next to the USB socket.</p>
+   text: `<p>The barrel-plug lead comes out of the <b>VIN</b> and <b>GND</b> terminals with the battery wires. Push its <b>barrel plug</b> all the way into the <b>DC jack</b> on the RP2040 board, the bottom board under the motor shield.</p>
    <div class="note"><b>Why two connections?</b>The VIN link on the motor shield is cut, so the motors get their power through VIN and GND on the terminal, and the RP2040 board gets its power through the barrel plug.</div>`},
   {nav: 'Check', count: 'Check your wiring', head: 'Everything connected', check: true,
    text: `<ul>
@@ -343,17 +343,23 @@ function frame(t, g) {
   lensG.innerHTML = lensSvg(st, m, t, holeOf);
 }
 
-// battery pack's barrel-plug lead: branches off the battery wires at the cable tie, plugs into the DC jack
+// barrel-plug lead: soldered to the battery wires, so it comes out of the GND and VIN holes
+// (upper half of each hole) and runs up to the DC jack
 const PLUG_IN = [1.7, 2.5];
 function jackLead(t) {
-  const rev = rounded([[JACK.x + 46, JACK.y], [652, JACK.y], [652, 74]], 12);
-  const L = pathLen(rev), e = ease(t, INS);
-  const dash = e < 1 ? ` stroke-dasharray="${L} ${L + 40}" stroke-dashoffset="${-L * (1 - e)}"` : '';
+  const P = JACK.x + 48;                                    // back of the plug
+  const legs = [
+    {col: BLACK, d: rounded([[HOLE_X, PY(0) - 5], [452, PY(0) - 5], [452, 140], [540, 140], [540, JACK.y - 4], [P, JACK.y - 4]], 8)},
+    {col: RED,   d: rounded([[HOLE_X, PY(1) - 5], [466, PY(1) - 5], [466, 150], [552, 150], [552, JACK.y + 4], [P, JACK.y + 4]], 8)}
+  ];
+  const e = ease(t, INS);
+  let out = '';
+  legs.forEach(({col, d}) => {
+    const L = pathLen(d), dash = e < 1 ? ` stroke-dasharray="${L} ${L + 40}" stroke-dashoffset="${L * (1 - e)}"` : '';
+    out += `<path class="case" d="${d}" stroke-width="10"${dash}/><path class="wire" d="${d}" stroke="${col}" stroke-width="6"${dash}/>`;
+  });
   const off = 30 * (1 - ease(t, PLUG_IN)), show = t >= INS[1] ? 1 : 0;
-  return `<path class="case" d="${rev}" stroke-width="13"${dash}/><path class="wire" d="${rev}" stroke="${BLACK}" stroke-width="8"${dash}/>
-    <path class="wire" d="${rev}" stroke="${RED}" stroke-width="2.5"${dash}/>
-    <rect x="645" y="68" width="14" height="46" rx="3" fill="#3f454b" stroke="var(--case)" stroke-width="1.5"/>
-    <g transform="translate(${off} 0)" opacity="${show}"><rect x="${JACK.x - 2}" y="${JACK.y - 6}" width="18" height="12" fill="#c9ced3" stroke="#7b858e" stroke-width="1.5"/>
+  return out + `<g transform="translate(${off} 0)" opacity="${show}"><rect x="${JACK.x - 2}" y="${JACK.y - 6}" width="18" height="12" fill="#c9ced3" stroke="#7b858e" stroke-width="1.5"/>
     <rect x="${JACK.x + 14}" y="${JACK.y - 10}" width="34" height="20" rx="5" fill="#1b1d20" stroke="var(--case)" stroke-width="1.5"/></g>`;
 }
 

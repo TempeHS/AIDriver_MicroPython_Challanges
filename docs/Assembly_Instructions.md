@@ -84,7 +84,7 @@ Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the
 | B+       | Left motor, red     |
 | B−       | Left motor, black   |
 
-Then push the battery pack's **barrel plug** into the **DC jack** on the RP2040 board (the bottom board, next to the USB socket). The VIN link on the motor shield is cut, so the motors are powered through the terminal and the RP2040 board through the barrel plug.
+The battery wires are soldered to a barrel-plug lead, so VIN and GND each take two wires, and the lead comes out of the terminal with them. Push its **barrel plug** into the **DC jack** on the RP2040 board (the bottom board, under the motor shield). The VIN link on the motor shield is cut, so the motors are powered through the terminal and the RP2040 board through the barrel plug.
 
 ## Step 10
 
