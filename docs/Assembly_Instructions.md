@@ -23,13 +23,16 @@
 
 **Assemble the main chassis.**
 
-![Step 2 Visual](images/step_2.png "Step 2 Visual")
+> [!Note]
+> Put the axle tabs in first. Then hold the omni wheel between the two tabs and slide the axle through the first tab, the wheel and the second tab. The wheel should sit in the middle of the axle and spin freely.
+
+![Step 2 Visual](images/step_2_omni.png "Step 2 Visual")
 
 ## Step 3
 
 **Attach the 3D Printed brackets for the battery holder and Microcontroller.**
 
-![Step 3 Visual](images/step_3.png "Step 3 Visual")
+![Step 3 Visual](images/step_3_omni.png "Step 3 Visual")
 
 ## Step 4
 
@@ -37,15 +40,23 @@
 
 ![Animation of the motors being attached](images/attach_motors.gif "Animation of the motors being attached")
 
+> [!Note]
+> Fit the motors so both sets of wires point towards the middle of the robot. The two motors face opposite ways, so one of them goes in upside down.
+
 **Second attach the motor clip to the chassis.**
 
-![Step 4 Visual](images/step_4.png "Step 5 Visual")
+![Step 4 Visual](images/step_4_omni.png "Step 4 Visual")
 
 ## Step 5
 
 **Attach the wheels to the motors.**
 
 ![Animation of the wheels being attached to the motor](images/attach_wheels.gif "Animation of the wheels being attached to the motor")
+
+> [!Note]
+> Line up the flat sides of the motor shaft with the hole in the wheel, then push the wheel straight on. Hold the motor while you push and don't twist the wheel, as this can break the plastic gears inside the motor.
+
+![Step 5 Visual](images/step_5_wheels.png "Step 5 Visual")
 
 ## Step 6
 
