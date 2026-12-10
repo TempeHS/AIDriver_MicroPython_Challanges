@@ -7,10 +7,10 @@ import render3d as r, compose_lib as L
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE) + os.sep
-src = Image.open(IMG + "step_4_omni.png").convert("RGBA")              # step 4 + motors + omni wheel
-orig4 = Image.open(IMG + "step_4.png").convert("RGBA")
+src = Image.open(os.path.join(HERE, "step_4_omni.png")).convert("RGBA")              # step 4 + motors + omni wheel
+orig4 = Image.open(os.path.join(HERE, "source", "step_4.png")).convert("RGBA")
 mot4 = Image.open(os.path.join(HERE, "step_4_motors.png")).convert("RGBA")
-step2 = Image.open(IMG + "step_2.png").convert("RGBA")
+step2 = Image.open(os.path.join(HERE, "source", "step_2.png")).convert("RGBA")
 
 S = 2.0
 C30, S30 = r.C30, r.S30

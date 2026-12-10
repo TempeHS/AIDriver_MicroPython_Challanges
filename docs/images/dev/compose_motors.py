@@ -1,4 +1,4 @@
-"""Composite TT motors into both panels of step_4.png -> dev/step_4_motors.png (step_4.png is untouched).
+"""Composite TT motors into both panels of step_4.png -> dev/step_4_motors.png (source/step_4.png is untouched).
 
 Both panels show each motor with its can end towards the front of the robot and both sets of wires
 pointing to the middle; the left motor is the inverted one. Needs cairosvg. Usage:
@@ -9,7 +9,7 @@ import cairosvg
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(HERE), "step_4.png")
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "source", "step_4.png")
 DST = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "step_4_motors.png")
 S = 2.0                                   # px per mm (bracket walls hug the 22.5 mm motor)
 # STROKE 0.7 gives ~1.1 px of ink per line, matching the original drawings

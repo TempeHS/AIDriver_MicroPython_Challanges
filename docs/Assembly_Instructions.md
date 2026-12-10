@@ -71,9 +71,9 @@
 
 **Connect the wires to the screw terminals.**
 
-[![Animation of the motor and battery wires being connected to the screw terminals, one wire at a time](images/screw_terminals.gif "Click for play controls")](https://tempehs.github.io/AIDriver_MicroPython_Challanges/screw-terminals.html)
+[![Animation of the motor and battery wires being connected to the screw terminals, one wire at a time, then the battery barrel plug going into the DC jack](images/screw_terminals.gif "Click for play controls")](https://tempehs.github.io/AIDriver_MicroPython_Challanges/screw-terminals.html)
 
-Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the screw. Keep the batteries out of the pack until all six wires are in.
+Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the screw. Keep the batteries out of the pack until everything is connected.
 
 | Terminal | Wire                |
 | -------- | ------------------- |
@@ -83,6 +83,8 @@ Loosen each screw a few turns, push in about 5 mm of bare wire, then tighten the
 | A−       | Right motor, black  |
 | B+       | Left motor, red     |
 | B−       | Left motor, black   |
+
+Then push the battery pack's **barrel plug** into the **DC jack** on the RP2040 board (the bottom board, next to the USB socket). The VIN link on the motor shield is cut, so the motors are powered through the terminal and the RP2040 board through the barrel plug.
 
 ## Step 10
 

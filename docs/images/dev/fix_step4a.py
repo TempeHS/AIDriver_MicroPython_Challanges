@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)
 path = os.path.join(IMG, "step_4a_omni.png")
 im = Image.open(path).convert("RGB")
-orig = Image.open(os.path.join(IMG, "step_4.png")).convert("RGB")
+orig = Image.open(os.path.join(HERE, "source", "step_4.png")).convert("RGB")
 
 # front-axle tab plate (left side): drawn from the original artwork with the omni wheel added
 tab = os.path.join(HERE, "step_4a_tab.png")      # tab + omni wheel, cropped from the earlier render

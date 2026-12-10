@@ -11,8 +11,8 @@ import render3d as r, compose_lib as L
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)
-step1 = Image.open(os.path.join(IMG, "step_1.png")).convert("RGBA")
-step2 = Image.open(os.path.join(IMG, "step_2.png")).convert("RGBA")
+step1 = Image.open(os.path.join(HERE, "source", "step_1.png")).convert("RGBA")
+step2 = Image.open(os.path.join(HERE, "source", "step_2.png")).convert("RGBA")
 
 S = 2.2                     # px per mm (matches the step 1 axle: ~95 px long = ~43 mm)
 RED = (255, 90, 90, 255)

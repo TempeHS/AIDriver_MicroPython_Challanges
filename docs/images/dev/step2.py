@@ -4,7 +4,7 @@ import render3d as r, compose_lib as L
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)            # docs/images
-SRC = os.path.join(IMG, "step_2.png")
+SRC = os.path.join(HERE, "source", "step_2.png")
 base = Image.open(SRC).convert("RGBA")
 S = 2.4                                    # px/mm here (tab hole spacing 63.5 px = 26.4 mm)
 C = (188.75, 773.75)                       # midway between the two tab cross holes

@@ -27,13 +27,13 @@ def badge(n):
     """64x64 badge image for step n, using the original artwork's digits where they exist."""
     originals = {1: "step_1.png", 2: "step_2.png", 3: "step_3.png", 4: "step_4.png"}
     if n in originals:
-        return Image.open(os.path.join(IMG, originals[n])).convert("RGBA").crop((0, 0, 64, 64))
+        return Image.open(os.path.join(HERE, "source", originals[n])).convert("RGBA").crop((0, 0, 64, 64))
     b = Image.new("RGBA", (64, 64), (255, 255, 255, 255))
     ImageDraw.Draw(b).ellipse((1, 1, 61, 61), fill=(0, 0, 0, 255))
     white = Image.new("RGBA", (64, 64), (255, 255, 255, 255))
     if n == 5:
         # the "5" part label in step_2.png is the same typeface as the badges
-        g = Image.open(os.path.join(IMG, "step_2.png")).convert("L").crop((80, 672, 98, 698))
+        g = Image.open(os.path.join(HERE, "source", "step_2.png")).convert("L").crop((80, 672, 98, 698))
         g = g.resize((int(g.width * 1.7), int(g.height * 1.7)), Image.LANCZOS)
         mask = ImageChops.invert(g).point(lambda v: min(255, int(v * 1.3)))
         b.paste(white.crop((0, 0) + g.size), (31 - g.width // 2, 31 - g.height // 2), mask)

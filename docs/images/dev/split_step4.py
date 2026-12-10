@@ -8,7 +8,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)
-im = Image.open(os.path.join(IMG, "step_4_omni.png")).convert("RGB")
+im = Image.open(os.path.join(HERE, "step_4_omni.png")).convert("RGB")
 px = im.load()
 
 # remove the big black arrow (pure black pixels between the panels)

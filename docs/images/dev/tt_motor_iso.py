@@ -1,6 +1,6 @@
 """Isometric line drawing of a TT DC gear motor (assembly-guide style).
 
-Usage: python3 tt_motor2.py front|rear out.svg
+Usage: python3 tt_motor_iso.py front|rear out.svg [inv]
 
 Local motor coords: x = shaft axis, y = body length (gearbox 0..L, can at y<0), z = up.
 front: shaft end towards viewer.  rear: rotated 180 deg about vertical, motor end towards viewer.
