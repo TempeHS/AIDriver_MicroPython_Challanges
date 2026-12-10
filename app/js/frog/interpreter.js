@@ -51,6 +51,7 @@ const FrogInterpreter = (function () {
     this.steps = 0;
     this.depth = 0;
     this.vars = new Map();
+    this.leftOver = false; // Set when the run ends with work still to do
     this.functions = new Map();
     (program.functions || []).forEach((f) => this.functions.set(f.name, f));
   }
@@ -79,6 +80,8 @@ const FrogInterpreter = (function () {
       error: error ? error.message : null,
       errorId: error ? error.id : null,
       steps: this.steps,
+      // Won with blocks (or loop repeats) still to run
+      stoppedEarly: this.pond.status === "won" && this.leftOver,
     };
   };
 
@@ -96,8 +99,24 @@ const FrogInterpreter = (function () {
   };
 
   Interpreter.prototype.block = function* (list) {
-    for (const stmt of list || []) {
-      yield* this.statement(stmt);
+    const stmts = list || [];
+    for (let i = 0; i < stmts.length; i++) {
+      try {
+        yield* this.statement(stmts[i]);
+      } catch (err) {
+        if (err instanceof Halt && i < stmts.length - 1) this.leftOver = true;
+        throw err;
+      }
+    }
+  };
+
+  /** Run a loop body; note if the run ends while more repeats were due. */
+  Interpreter.prototype.loopBody = function* (body, moreToCome) {
+    try {
+      yield* this.block(body);
+    } catch (err) {
+      if (err instanceof Halt && moreToCome()) this.leftOver = true;
+      throw err;
     }
   };
 
@@ -160,7 +179,7 @@ const FrogInterpreter = (function () {
         const times = yield* this.number(s.times, "repeat");
         let counter = 0;
         while (counter < times) {
-          yield* this.block(s.body);
+          yield* this.loopBody(s.body, () => counter + 1 < times);
           counter++;
           this.tick();
         }
@@ -169,7 +188,7 @@ const FrogInterpreter = (function () {
 
       case "forever":
         for (;;) {
-          yield* this.block(s.body);
+          yield* this.loopBody(s.body, () => true);
           this.tick();
         }
 

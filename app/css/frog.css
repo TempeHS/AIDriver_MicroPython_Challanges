@@ -305,27 +305,83 @@
   stroke-width: 3;
 }
 
+.pond-wrap {
+  position: relative;
+}
+
+/* Result: laid over the pond so it can't be missed */
 .result {
-  margin: 0 0.6rem 0.6rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 0.5rem;
+  position: absolute;
+  inset: 0.6rem;
+  display: flex;
+  pointer-events: none;
+}
+
+.result-card {
+  pointer-events: auto;
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
   text-align: center;
   font-size: 1rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
 
+.result-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.result-stars {
+  color: #ffd54f;
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  line-height: 1.2;
+}
+
+.result-stars:empty {
+  display: none;
+}
+
+.result-text {
+  margin-top: 0.25rem;
+}
+
+/* Win: a big card in the middle, over a dimmed pond */
 .result-won {
-  background: #1b5e20;
-  border: 1px solid #66bb6a;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 0.5rem;
+  pointer-events: auto;
 }
 
-.result-lost {
-  background: #4e342e;
+.result-won .result-card {
+  max-width: 26rem;
+  background: #1b5e20;
+  border: 2px solid #66bb6a;
+  animation: result-pop 0.35s ease-out;
+}
+
+/* Lost or a problem: a banner along the bottom, the frog stays visible */
+.result-lost,
+.result-problem {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.result-lost .result-card {
+  background: rgba(78, 52, 46, 0.95);
   border: 1px solid #ff8a65;
 }
 
-.result-problem {
-  background: #37474f;
+.result-problem .result-card {
+  background: rgba(55, 71, 79, 0.95);
   border: 1px solid #90a4ae;
+}
+
+@keyframes result-pop {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .croak-log {
@@ -399,7 +455,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frog-pond-svg .fly .fly-hover {
+  .frog-pond-svg .fly .fly-hover,
+  .result-won .result-card {
     animation: none;
   }
 }

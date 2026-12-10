@@ -121,6 +121,29 @@ describe("Stepping", () => {
   });
 });
 
+describe("Ending early", () => {
+  const twoPads = level(["F", "o", "S"], { goal: { type: "reach", flower: true } });
+
+  test("reaching the flower ends the level; extra blocks don't run", () => {
+    const r = run(twoPads, A.program([A.hop(), A.hop(), A.hop()]));
+    expect(r.status).toBe("won");
+    expect(r.stoppedEarly).toBe(true);
+    expect(r.pond.frog).toMatchObject({ x: 0, y: 0 });
+    expect(r.pond.actions).toEqual(["hop", "hop"]);
+  });
+
+  test("a loop with repeats left over stopped early; one that finishes on the goal didn't", () => {
+    expect(run(twoPads, A.program([A.repeat(5, [A.hop()])])).stoppedEarly).toBe(true);
+    expect(run(twoPads, A.program([A.repeat(2, [A.hop()])])).stoppedEarly).toBe(false);
+  });
+
+  test("a program that ends exactly on the goal didn't stop early", () => {
+    const r = run(twoPads, A.program([A.hop(), A.hop()]));
+    expect(r.status).toBe("won");
+    expect(r.stoppedEarly).toBe(false);
+  });
+});
+
 describe("Python rules", () => {
   const open = level(["o", "o", "o", "o", "S"]);
 

@@ -381,6 +381,7 @@ const FrogApp = (function () {
     updateLayoutBadge(layoutIndex);
     hideResult();
     clearCroaks();
+    showPond();
     setRunning(true, stepping);
 
     const it = new FrogInterpreter(program, pond, { maxSteps: level.maxSteps }).run();
@@ -446,11 +447,16 @@ const FrogApp = (function () {
     refreshLevelOption(level.id);
     state.renderer.celebrate();
 
-    let msg = `${result.message} ${starText(stars)}`;
-    if (count > level.maxBlocks) msg += ` Can you do it with ${level.maxBlocks} blocks or fewer? (You used ${count}.)`;
-    else if (stars < 3) msg += " Solve it without a hint for ★★★.";
+    let msg = result.message;
     if (level.layouts.length > 1) msg += ` It works on all ${level.layouts.length} ponds.`;
-    showResult("won", msg);
+    // Extra blocks after the goal never run; say so (not for loops meant to go on)
+    const types = FrogAst.typesUsed(program);
+    if (result.stoppedEarly && !types.has("forever") && !types.has("while")) {
+      msg += " The level ended when the frog got there, so blocks after that didn't run.";
+    }
+    if (count > level.maxBlocks) msg += ` For ★★, can you do it with ${level.maxBlocks} blocks or fewer? You used ${count}.`;
+    else if (stars < 3) msg += " Solve it without a hint for ★★★.";
+    showResult("won", msg, stars);
   }
 
   function setRunning(running, stepping) {
@@ -534,14 +540,30 @@ const FrogApp = (function () {
     $("btnHint").disabled = state.hintsShown >= hints.length;
   }
 
-  function showResult(kind, message) {
+  const RESULT_TITLES = { won: "🎉 Level complete!", lost: "🐸 Not quite!", problem: "🧩 Check your blocks" };
+
+  /**
+   * Show the result on top of the pond: a big card for a win, a banner along
+   * the bottom otherwise (so the frog stays in view).
+   */
+  function showResult(kind, message, stars = 0) {
     const panel = $("resultPanel");
     panel.className = `result result-${kind}`;
-    const icon = kind === "won" ? "🎉" : kind === "problem" ? "🧩" : "🐸";
-    $("resultText").textContent = `${icon} ${message}`;
+    $("resultTitle").textContent = RESULT_TITLES[kind];
+    $("resultStars").textContent = kind === "won" ? starText(stars) : "";
+    $("resultStars").setAttribute("aria-label", kind === "won" ? `${stars} of 3 stars` : "");
+    $("resultText").textContent = message;
     $("btnNextLevel").classList.toggle("d-none", kind !== "won" || !FrogLevels.next(state.level.id));
     $("btnTryAgain").classList.toggle("d-none", kind === "problem");
-    $("liveStatus").textContent = message;
+    $("liveStatus").textContent = `${RESULT_TITLES[kind]} ${message}`;
+    showPond();
+    if (kind === "won") $("btnNextLevel").focus({ preventScroll: true });
+  }
+
+  /** When the panes are stacked (narrow screens), bring the pond into view. */
+  function showPond() {
+    const stacked = window.matchMedia && window.matchMedia("(max-width: 991.98px)").matches;
+    if (stacked) $("pondWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   function hideResult() {

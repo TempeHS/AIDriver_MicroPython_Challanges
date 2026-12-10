@@ -14,7 +14,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
       rel="stylesheet"
     />
-    <link href="css/frog.css?v=1" rel="stylesheet" />
+    <link href="css/frog.css?v=2" rel="stylesheet" />
   </head>
   <body class="bg-dark text-light frog-page">
     <nav class="navbar navbar-expand-lg navbar-dark bg-success">
@@ -123,16 +123,20 @@
             </select>
           </div>
         </div>
-        <div class="pond-wrap">
+        <div class="pond-wrap" id="pondWrap">
           <div id="pond" class="pond"></div>
-        </div>
-        <div class="result d-none" id="resultPanel" role="status">
-          <div id="resultText"></div>
-          <div class="mt-2 d-flex gap-2 justify-content-center">
-            <button class="btn btn-sm btn-outline-light" id="btnTryAgain">Try again</button>
-            <button class="btn btn-sm btn-success d-none" id="btnNextLevel">
-              Next level <i class="bi bi-arrow-right"></i>
-            </button>
+          <div class="result d-none" id="resultPanel" role="status">
+            <div class="result-card">
+              <div class="result-title" id="resultTitle"></div>
+              <div class="result-stars" id="resultStars"></div>
+              <div class="result-text" id="resultText"></div>
+              <div class="mt-2 d-flex gap-2 justify-content-center">
+                <button class="btn btn-sm btn-outline-light" id="btnTryAgain">Try again</button>
+                <button class="btn btn-success d-none" id="btnNextLevel">
+                  Next level <i class="bi bi-arrow-right"></i>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="croak-log" id="croakLog" aria-label="What the frog croaked"></div>
@@ -176,12 +180,12 @@
 
     <script src="js/frog/ast.js?v=1"></script>
     <script src="js/frog/pond.js?v=1"></script>
-    <script src="js/frog/interpreter.js?v=1"></script>
+    <script src="js/frog/interpreter.js?v=2"></script>
     <script src="js/frog/python-generator.js?v=1"></script>
     <script src="js/frog/levels.js?v=1"></script>
     <script src="js/frog/blocks.js?v=1"></script>
     <script src="js/frog/renderer.js?v=1"></script>
     <script src="js/frog/progress.js?v=1"></script>
-    <script src="js/frog/frog-app.js?v=1"></script>
+    <script src="js/frog/frog-app.js?v=2"></script>
   </body>
 </html>

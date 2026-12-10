@@ -320,8 +320,9 @@ function render(animate) {
   const tag = (x, y0, up, txt, col, ink) => {
     const len = txt.length * 8.4, y = up ? y0 - len - 5 : y0 - 5;
     const t = `transform="translate(${x + 4} ${y0}) rotate(-90)"${up ? '' : ' text-anchor="end"'}`;
-    return `<rect x="${x - 9}" y="${y}" width="17" height="${len + 10}" rx="5" fill="${col}">${reduce ? '' : '<animate attributeName="opacity" values=".45;1;.45" dur="1.4s" repeatCount="indefinite"/>'}</rect>
-    <text class="silk" ${t} style="fill:${ink}">${txt}</text>`;
+    // fades fully in and out, brightest when the ring is at its biggest
+    return `<g>${reduce ? '' : '<animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/>'}<rect x="${x - 9}" y="${y}" width="17" height="${len + 10}" rx="5" fill="${col}"/>
+    <text class="silk" ${t} style="fill:${ink}">${txt}</text></g>`;
   };
   const boardTag = (p, col, ink) => p.top ? tag(p.x, 160, false, p.name, col, ink) : tag(p.x, 482, true, p.name, col, ink);
   const sensorTag = i => tag(sx(i), 160, true, SNAMES[i], 'var(--hi)', '#14181c');
@@ -396,7 +397,8 @@ function drawOn() {
   const plugs = [...world.querySelectorAll('[data-k="plug"]')];
   if (!paths.length) return;
   const L = paths[0].getTotalLength();
-  paths.forEach(p => { p.setAttribute('stroke-dasharray', L); p.setAttribute('stroke-dashoffset', L); });
+  // the gap is longer than the path, so no tail of the wire shows before it is drawn
+  paths.forEach(p => { p.setAttribute('stroke-dasharray', `${L} ${L + 40}`); p.setAttribute('stroke-dashoffset', L); });
   plugs.forEach((p, i) => p.setAttribute('opacity', i % 2 ? 0 : 1));
   const t0 = performance.now(), dur = 1300;
   const tick = t => {
