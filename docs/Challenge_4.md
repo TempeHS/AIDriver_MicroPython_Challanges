@@ -11,7 +11,7 @@ In this challenge students will use the distance sensors to control how far the 
 ## Before You Begin
 
 1. Complete [Module 6: Loopy loops!](https://groklearning.com/learn/python-for-beginners/6/0/)
-2. Complete [Blockly Level 4](https://blockly.games/maze?lang=en&level=4&&skin=0) to apply the algorithm visually.
+2. Replay Frog Hop [Level 6: Pond Square](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?level=6) to drive a square with a loop, and [Level 12: Snail Shell](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?level=12) for a loop inside a loop.
 
 ## Flowchart Of The Algorithm
 

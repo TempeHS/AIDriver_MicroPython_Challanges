@@ -36,7 +36,17 @@
     "SerialLink": "readonly",
     "MicroPythonBoard": "readonly",
     "LogViewer": "readonly",
-    "RobotConnection": "readonly"
+    "RobotConnection": "readonly",
+    "Blockly": "readonly",
+    "FrogAst": "readonly",
+    "FrogPond": "readonly",
+    "FrogInterpreter": "readonly",
+    "FrogPython": "readonly",
+    "FrogLevels": "readonly",
+    "FrogBlocks": "readonly",
+    "FrogRenderer": "readonly",
+    "FrogProgress": "readonly",
+    "FrogApp": "readonly"
   },
   "overrides": [
     {

@@ -1,5 +1,7 @@
 # Frog Hop: Block Coding Challenges – Plan
 
+> **Status (10 Dec 2026): built.** All 22 levels are in [app/frog.html](app/frog.html) with tests. Where the build differs from the plan below, the text has been updated; the remaining decisions are under [Open questions](#open-questions).
+
 ## Objective
 
 Build our own block-coding puzzles into the AIDriver web app to replace the external Blockly Games links in the challenge docs.
@@ -35,11 +37,13 @@ The level is a grid of tiles:
 | Lily pad | Safe to land on |
 | Water | Hopping in = **splash**, level failed |
 | Log | Blocks hops and the frog's view. Hopping into it = **bonk**, level failed |
+| Reeds | The pond's edge. Blocks like a log |
 | Flower | Goal pad |
 | Fly | Collectable. Some levels require every fly |
-| Mist | Makes the frog's eyes "not ready" (`-1`) for the first few looks |
+| Mist pad | While the frog stands on it, its eyes read `-1` |
+| Morning mist | Covers the whole pond: the first few looks read `-1`, then it lifts |
 
-**Frog abilities:** hop forward one pad, turn left or right 90°, look ahead (distance to the nearest log or water edge in mm, **1 pad = 300 mm**), croak (print a message).
+**Frog abilities:** hop forward one pad, turn left or right 90°, look ahead, croak (print a message). Looking ahead gives the distance in mm to the nearest log or the pond's edge (**1 pad = 300 mm**), measured from the middle of the frog's pad: a log on the next pad reads 150 mm. Like the robot's sensor, the eyes see over water, so water isn't an obstacle to them.
 
 **Run ends when** the frog reaches the flower (with all flies if required), splashes, bonks, the program finishes, or the **step limit** (e.g. 200 actions) is hit. The step limit catches infinite loops.
 
@@ -81,8 +85,8 @@ Each stage prepares students for one or more AIDriver challenges. Every stage en
 **Stage 3: Variables & maths**
 10. *Fly Counter*: count flies in a variable and croak the total (`fly_count = fly_count + 1`).
 11. *Long Jumps*: gaps between pads; `long jump (n)` uses `hop_time * n`.
-12. *Growing Gaps*: gaps of 1, 2, 3 pads; `jump = jump + 1` inside a loop.
-13. *Fix the Frog*: the variable is reset inside the loop instead of before it.
+12. *Snail Shell*: a spiral whose sides grow by one pad; `side = side + 1` inside a loop, used as the inner repeat's count. (Built instead of *Growing Gaps*, whose block limit couldn't force the use of a variable.)
+13. *Fix the Frog: Forgetful Snail*: the variable is reset inside the loop instead of before it.
 
 **Stage 4: Sensing & conditions** (random layouts start here)
 14. *How Far?*: look ahead and croak the distance. Sensor values are numbers in mm.
@@ -92,7 +96,7 @@ Each stage prepares students for one or more AIDriver challenges. Every stage en
 
 **Stage 5: Decisions**
 18. *Dodge*: forever: `if log ahead: turn, else: hop`. Random logs.
-19. *Misty Logs*: `if distance != -1 and distance < 300`. The exact Challenge 5 condition.
+19. *Misty Logs*: `if distance != -1 and distance < 300`. The exact Challenge 5 condition. Mist pads sit on straight stretches; a frog that turns on `-1` spins or splashes.
 
 **Stage 6: Functions**
 20. *What's in a Hop?*: low-level blocks appear (kick legs, wait, stop = `drive_forward`, `hold_state`, `brake`). Students build their own `hop` function and reveal that the hop block "was a function all along". Same shape as the helpers in Challenge 5's starter code.
@@ -159,13 +163,13 @@ def turn_left():
 |---|---|
 | `app/frog.html` | New page alongside `simulator.html` and `log-viewer.html`; linked from the simulator menu |
 | `app/css/frog.css` | Page layout: level bar, blocks, pond, Python panel |
-| `app/assets/frog/*.svg` | Original art: frog, pads, water, log, flower, fly, mist |
+| `app/js/frog/ast.js` | The program tree that blocks become, and builders for solutions and starters |
 | `app/js/frog/levels.js` | Level definitions: grid, start, goal, allowed blocks, block limit, random rules, reference solution, hints |
 | `app/js/frog/blocks.js` | Blockly block definitions and toolbox per level |
 | `app/js/frog/pond.js` | Game rules: frog state, moves, collisions, sensor, win/lose; no DOM |
 | `app/js/frog/interpreter.js` | Runs the block tree as a JS generator (`function*`) that yields one action at a time, for animation, step mode and the step limit |
 | `app/js/frog/python-generator.js` | Blocks → AIDriver Python plus the line map |
-| `app/js/frog/renderer.js` | Draws and animates the pond (SVG) |
+| `app/js/frog/renderer.js` | Draws and animates the pond (SVG). All art is original and drawn in code, not image files |
 | `app/js/frog/progress.js` | Stars, unlocked levels, saved workspaces (localStorage, `frog_level_<id>` keys) |
 | `app/js/frog/frog-app.js` | Wires it all together |
 
@@ -226,9 +230,11 @@ Phases 1 and 2 give a usable vertical slice (Stage 1 with the Python view) to tr
 
 ## Open questions
 
-1. **Character:** a frog (working name). Does it need a name?
-2. **Year group / reading level:** sets the wording of hints and how much Python is shown at first.
-3. **Setup code:** show the full AIDriver header from Level 1, or reveal it gradually?
-4. **Unlocking:** must levels be done in order, or can students jump to the stage a challenge links to?
-5. **Teacher view:** is a progress export (e.g. copy a summary code) needed, given there's no backend?
-6. **Send to simulator:** should the Stage 6–7 levels have a button that opens the generated Python in the main simulator as a starting point?
+Built with these defaults; each is easy to change.
+
+1. **Character:** a frog, unnamed.
+2. **Year group / reading level:** hints and notes are written for lower secondary. Not yet checked with a class.
+3. **Setup code:** a "Show setup" switch. Off for Stages 1–5, where the panel starts `# (robot setup hidden)`; on from Stage 6. Copy always copies the full program.
+4. **Unlocking:** all levels are open, so the docs can link straight to a stage. Stars show progress.
+5. **Teacher view:** not built. Progress is only in the student's browser.
+6. **Send to simulator:** not built. Students can use Copy and paste into the simulator.

@@ -11,7 +11,7 @@ In this challenge, students will use the ultrasonic sensor to detect obstacles i
 ## Before You Begin
 
 1. Complete [Module 8: Functions, fills, and pizza!](https://groklearning.com/learn/python-for-beginners/8/0/)
-2. Complete [Blockly Levels 7](https://blockly.games/maze?lang=en&level=7&&skin=0) & [Blockly Levels 9](https://blockly.games/maze?lang=en&level=9&&skin=0) to apply the algorithm visually.
+2. Complete [Frog Hop Stage 5: Decisions](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=5) and [Stage 6: Functions](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=6) to practise the obstacle-avoiding algorithm with blocks, then see it written as AIDriver Python.
 
 ## Flowchart Of The Algorithm
 

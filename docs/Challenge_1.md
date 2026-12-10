@@ -9,7 +9,7 @@ My robot moves is a straight line.
 ## Before You Begin
 
 1. Complete [Module 1: Write your first program!](https://groklearning.com/learn/python-for-beginners/1/0/) to learn the basics of the Python language.
-2. Complete [Blockly Level 1](https://blockly.games/maze?lang=en&level=1&&skin=0) to apply the algorithm visually.
+2. Complete [Frog Hop Stage 1: Sequencing](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=1) and [Stage 2: Loops](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=2) to practise the logic with blocks, then see it written as AIDriver Python.
 
 ## Flowchart Of The Algorithm
 

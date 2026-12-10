@@ -12,6 +12,7 @@ A browser-based robot simulator for the AIDriver MicroPython Challenges. This we
 - **Gamepad Control** - Challenge 7 uses on-screen/keyboard controls
 - **5 Pre-built Mazes** - For Challenge 6 maze navigation practice
 - **Upload to Robot** - Connect a robot over USB (Chrome/Edge), upload the editor code to `main.py`, run it, view its event logs and stop it
+- **Frog Hop block coding** - 22 block puzzles (`frog.html`) that teach the logic for each challenge and show it as AIDriver Python
 
 ![The AIDriver Simulator with its parts labelled](../docs/images/simulator_ui_labelled.png)
 
@@ -27,6 +28,25 @@ A browser-based robot simulator for the AIDriver MicroPython Challenges. This we
 | 5         | Figure 8                 | Complex path with alternating turns        |
 | 6         | Maze Navigation          | Autonomous maze solving                    |
 | 7         | Gamepad Control          | Manual driving practice                    |
+
+## Frog Hop (block coding)
+
+`frog.html` is a set of block-coding puzzles: students guide a frog across lily pads, and the Python panel shows the same logic as AIDriver code (`my_robot`, `hold_state`, counter `while` loops). The frog can only look straight ahead, like the robot's ultrasonic sensor, and 1 pad = 300 mm.
+
+| Stage | Skill                | Levels | Prepares for     |
+| ----- | -------------------- | ------ | ---------------- |
+| 1     | Sequencing           | 1-4    | Challenge 1      |
+| 2     | Loops                | 5-9    | Challenges 1, 2, 4 |
+| 3     | Variables & maths    | 10-13  | Challenge 2      |
+| 4     | Sensing & conditions | 14-17  | Challenge 3      |
+| 5     | Decisions            | 18-19  | Challenge 5      |
+| 6     | Functions            | 20     | Challenge 5      |
+| 7     | Algorithms           | 21-22  | Challenge 6      |
+
+- Open a level with `frog.html?level=12` or a stage with `frog.html?stage=4` (the challenge docs link to stages).
+- Levels with several ponds must be solved on all of them, so hard-coded hops don't pass.
+- Stars: ★ solved, ★★ within the block limit, ★★★ also without a hint. Stars and blocks are saved in the browser (localStorage).
+- Levels are defined in `js/frog/levels.js`; tests check every level's reference solution wins on every pond and that its Python is valid and runs in the simulator.
 
 ## AIDriver API (Simulated)
 
@@ -87,9 +107,11 @@ app/
 ├── simulator.html      # Editor, simulator and Robot toolbar
 ├── docs.html           # Challenge documentation viewer
 ├── log-viewer.html     # Robot event log tab (opened by the Logs button)
+├── frog.html           # Frog Hop block-coding puzzles
 ├── README.md           # This file
 ├── css/
-│   └── style.css       # Custom styles
+│   ├── style.css       # Custom styles
+│   └── frog.css        # Frog Hop page
 ├── js/
 │   ├── app.js          # Main application
 │   ├── editor.js       # ACE Editor module
@@ -105,7 +127,17 @@ app/
 │   ├── serial-link.js  # Web Serial transport (Robot toolbar)
 │   ├── micropython-board.js # Raw REPL protocol, upload and file reads
 │   ├── robot-connection.js  # Robot toolbar controller
-│   └── log-viewer.js   # Robot log rendering
+│   ├── log-viewer.js   # Robot log rendering
+│   └── frog/           # Frog Hop
+│       ├── ast.js      # Program tree and builders
+│       ├── pond.js     # Pond rules (no DOM)
+│       ├── interpreter.js # Runs programs step by step
+│       ├── python-generator.js # Blocks -> AIDriver Python + line map
+│       ├── levels.js   # The 22 levels
+│       ├── blocks.js   # Blockly blocks, toolboxes, conversion
+│       ├── renderer.js # SVG pond and animation
+│       ├── progress.js # Stars and saved blocks
+│       └── frog-app.js # Page controller
 └── assets/
     └── robot.svg       # Robot sprite
 ```
@@ -116,6 +148,7 @@ app/
 - Bootstrap Icons - Icon library
 - ACE Editor - Code editor
 - Skulpt - Python interpreter
+- Blockly - Block editor (Frog Hop page only)
 
 All dependencies are loaded from CDN - no npm install required!
 

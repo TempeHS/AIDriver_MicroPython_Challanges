@@ -1,0 +1,188 @@
+/**
+ * Frog Hop interpreter and levels: every level can be solved on every
+ * layout, starters and common wrong answers fail, and the interpreter
+ * follows Python's rules.
+ */
+
+const { loadFrog, runOnAllLayouts } = require("../helpers/load-frog");
+
+const { FrogAst: A, FrogPond, FrogInterpreter, FrogLevels } = loadFrog();
+
+const level = (rows, extra = {}) => ({
+  id: "test",
+  layouts: [rows],
+  goal: { type: "end" },
+  ...extra,
+});
+
+const run = (lvl, program, options) => FrogInterpreter.runToEnd(program, new FrogPond(lvl), options);
+
+describe("Every level", () => {
+  test("has a unique id and belongs to a stage", () => {
+    const ids = FrogLevels.LEVELS.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const l of FrogLevels.LEVELS) expect(FrogLevels.stage(l.stage)).toBeDefined();
+  });
+
+  test("each stage ends with a Fix the Frog level, except functions and algorithms", () => {
+    for (const stage of FrogLevels.STAGES.filter((s) => s.id <= 4)) {
+      const levels = FrogLevels.inStage(stage.id);
+      expect(levels[levels.length - 1].title).toMatch(/^Fix the Frog/);
+    }
+  });
+
+  test.each(FrogLevels.LEVELS.map((l) => [l.id, l.title, l]))(
+    "level %i (%s): the solution wins on every layout within the block limit",
+    (id, title, lvl) => {
+      const results = runOnAllLayouts(lvl, lvl.solution);
+      results.forEach((r) => expect({ status: r.status, message: r.message }).toEqual({ status: "won", message: expect.any(String) }));
+      expect(A.countBlocks(lvl.solution)).toBeLessThanOrEqual(lvl.maxBlocks);
+    },
+  );
+
+  test.each(FrogLevels.LEVELS.filter((l) => l.starter && l.starter.main.length).map((l) => [l.id, l]))(
+    "level %i: the starter program doesn't solve it",
+    (id, lvl) => {
+      const results = runOnAllLayouts(lvl, lvl.starter);
+      expect(results.some((r) => r.status === "lost")).toBe(true);
+    },
+  );
+
+  test("levels with several layouts need different moves on each (no single hard-coded answer)", () => {
+    for (const lvl of FrogLevels.LEVELS.filter((l) => l.layouts.length > 1)) {
+      // Record the hop/turn moves the solution makes on each layout...
+      const moveLists = lvl.layouts.map((_, i) => {
+        const pond = new FrogPond(lvl, i);
+        FrogInterpreter.runToEnd(lvl.solution, pond, { maxSteps: lvl.maxSteps });
+        return pond.actions.filter((a) => a !== "look" && a !== "croak" && a !== "wait");
+      });
+      // ...then replay layout 0's moves on the others: they must not all win
+      const replay = A.program(moveLists[0].map((m) => (m === "hop" ? A.hop() : A.turn(m.split(" ")[1]))));
+      const wins = lvl.layouts.map((_, i) =>
+        FrogInterpreter.runToEnd(replay, new FrogPond(lvl, i), { maxSteps: lvl.maxSteps }).status === "won",
+      );
+      if (lvl.goal.croak !== "distance") expect({ level: lvl.id, allWin: wins.every(Boolean) }).toEqual({ level: lvl.id, allWin: false });
+    }
+  });
+});
+
+describe("Common wrong answers lose", () => {
+  test("Misty Morning without waiting for the mist", () => {
+    const lvl = FrogLevels.get(16);
+    const program = A.program([A.whileDo(A.compare(">", A.look(), 300), [A.hop()])]);
+    expect(runOnAllLayouts(lvl, program).every((r) => r.status === "lost")).toBe(true);
+  });
+
+  test("Misty Logs without the -1 check", () => {
+    const lvl = FrogLevels.get(19);
+    const program = A.program([
+      A.forever([A.ifDo(A.compare("<", A.look(), 300), [A.turnRight()], [A.hop()])]),
+    ]);
+    expect(runOnAllLayouts(lvl, program).every((r) => r.status === "lost")).toBe(true);
+  });
+
+  test("Fly Counter counting the hops after the loop", () => {
+    const lvl = FrogLevels.get(10);
+    const program = A.program([A.set("fly_count", 0), A.repeat(6, [A.hop()]), A.croak(A.v("fly_count"))]);
+    expect(runOnAllLayouts(lvl, program)[0].message).toMatch(/croaked "0"/);
+  });
+
+  test("Find the Way with only right turns gets stuck", () => {
+    const lvl = FrogLevels.get(21);
+    const program = A.program([
+      A.forever([A.ifDo(A.compare(">", A.look(), 300), [A.hop()], [A.turnRight()])]),
+    ]);
+    expect(runOnAllLayouts(lvl, program).some((r) => r.status === "lost")).toBe(true);
+  });
+});
+
+describe("Stepping", () => {
+  test("yields a step before each statement and an action after each move", () => {
+    const pond = new FrogPond(level(["F", "o", "S"], { goal: { type: "reach", flower: true } }));
+    const program = A.program([A.hop(), A.hop()]);
+    const it = new FrogInterpreter(program, pond).run();
+    const seen = [];
+    let r = it.next();
+    while (!r.done) {
+      seen.push(r.value.type === "step" ? "step" : r.value.events[0].type);
+      r = it.next();
+    }
+    expect(seen).toEqual(["step", "hop", "step", "hop"]);
+    expect(r.value.status).toBe("won");
+  });
+
+  test("look yields its own action with the reading", () => {
+    const pond = new FrogPond(level(["#", "S"]));
+    const it = new FrogInterpreter(A.program([A.croak(A.look())]), pond).run();
+    const actions = [];
+    for (let r = it.next(); !r.done; r = it.next()) if (r.value.type === "action") actions.push(r.value.events[0]);
+    expect(actions.map((e) => e.type)).toEqual(["look", "croak"]);
+    expect(actions[1].value).toBe("150");
+  });
+});
+
+describe("Python rules", () => {
+  const open = level(["o", "o", "o", "o", "S"]);
+
+  test("repeat counts up from 0 while the counter is below the number", () => {
+    const r = run(open, A.program([A.set("n", 0), A.repeat(2.5, [A.change("n", 1)]), A.croak(A.v("n"))]));
+    expect(r.pond.croaks).toEqual(["3"]);
+  });
+
+  test("a variable must be set before it's used", () => {
+    const r = run(open, A.program([A.croak(A.v("count"))]));
+    expect(r.status).toBe("lost");
+    expect(r.error).toMatch(/"count" doesn't have a value yet/);
+    expect(r.errorId).toBeDefined();
+  });
+
+  test("maths and comparisons", () => {
+    const r = run(open, A.program([
+      A.croak(A.math("+", 2, A.math("*", 3, 4))),
+      A.croak(A.math("/", 7, 2)),
+      A.croak(A.compare("!=", 1, -1)),
+      A.croak(A.and(true, A.not(true))),
+    ]));
+    expect(r.pond.croaks).toEqual(["14", "3.5", "True", "False"]);
+  });
+
+  test("dividing by zero is an error", () => {
+    expect(run(open, A.program([A.croak(A.math("/", 1, 0))])).error).toMatch(/divide by zero/);
+  });
+
+  test("and doesn't look at its second part when the first is false", () => {
+    const pond = new FrogPond(level(["#", "S"]));
+    FrogInterpreter.runToEnd(A.program([A.croak(A.and(false, A.compare("<", A.look(), 300)))]), pond);
+    expect(pond.actions).not.toContain("look");
+  });
+
+  test("functions run their body; unknown functions are an error", () => {
+    const r = run(open, A.program([A.call("two"), A.croak(A.v("x"))], { two: [A.set("x", 2)] }));
+    expect(r.pond.croaks).toEqual(["2"]);
+    expect(run(open, A.program([A.call("nope")])).error).toMatch(/no function called "nope"/);
+  });
+
+  test("a function that calls itself forever is stopped", () => {
+    const r = run(open, A.program([A.call("again")], { again: [A.call("again")] }));
+    expect(r.error).toMatch(/keeps calling itself/);
+  });
+
+  test("leg speeds must be 0-255", () => {
+    expect(run(open, A.program([A.kick(300, 200)])).error).toMatch(/0 to 255/);
+  });
+
+  test("long jump needs a whole number of pads", () => {
+    expect(run(open, A.program([A.longJump(1.5)])).error).toMatch(/whole number/);
+  });
+
+  test("an empty slot is an error on its block", () => {
+    const r = run(open, A.program([A.whileDo(A.missing(), [A.hop()])]));
+    expect(r.error).toMatch(/empty slot/);
+  });
+
+  test("an endless loop makes the frog tired", () => {
+    const r = run(open, A.program([A.forever([])]), { maxSteps: 50 });
+    expect(r.status).toBe("lost");
+    expect(r.message).toMatch(/too many steps/);
+  });
+});

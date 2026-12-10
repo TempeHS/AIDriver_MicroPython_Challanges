@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@types/jest": "^29.5.12",
+    "blockly": "^13.5.1",
     "eslint": "^8.57.0",
     "glob": "^10.4.5",
     "htmlhint": "^1.1.4",

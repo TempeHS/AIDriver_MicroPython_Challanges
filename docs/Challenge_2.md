@@ -12,7 +12,7 @@ My robot moves in circle and comes to a stop.
 ## Before You Begin
 
 1. Complete [Module 2: Calculations and Turtle!](https://groklearning.com/learn/python-for-beginners/2/0/) to learn about mathematical calculations in the Python language.
-2. Complete [Blockly Level 3](https://blockly.games/maze?lang=en&level=3&&skin=0) to apply the run once algorithm visually.
+2. Complete [Frog Hop Stage 3: Variables & maths](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=3) to practise variables and counter loops with blocks, then see them written as AIDriver Python.
 
 ## Flowchart Of The Algorithm
 

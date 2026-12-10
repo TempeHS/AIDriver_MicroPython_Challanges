@@ -8,7 +8,7 @@ In this final challenge students will design a maze navigation algorithm.
 
 ## Before You Begin
 
-1. Complete [Blockly Levels 10](https://blockly.games/maze?lang=en&level=7&&skin=0) to apply the algorithm visually.
+1. Complete [Frog Hop Stage 7: Algorithms](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=7) to practise maze algorithms that only use a forward sensor, then see them written as AIDriver Python.
 2. Review all your solutions to challenges 1-5 as these code snippets are the building blocks for this challenge.
 
 ## How to Approach the Basic Obstacle Avoidance Challenge

@@ -1,0 +1,410 @@
+/* Frog Hop - block coding page */
+
+.frog-page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.frog-page .navbar-brand small {
+  font-size: 0.75rem;
+}
+
+/* ---------- Level bar ---------- */
+
+.level-bar {
+  background: #1b2a1d;
+  border-bottom: 1px solid #2f4a33;
+}
+
+.level-select {
+  width: auto;
+  min-width: 16rem;
+  max-width: 24rem;
+}
+
+.level-stars {
+  color: #ffd54f;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+}
+
+.level-intro {
+  font-size: 1rem;
+}
+
+.hint-text {
+  color: #ffe082;
+  font-size: 0.95rem;
+}
+
+/* ---------- Three panes ---------- */
+
+.frog-layout {
+  --frog-cols: 0.42fr 6px 0.3fr 6px 0.28fr;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--frog-cols);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #1f2420;
+}
+
+.pane-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.35rem 0.6rem;
+  background: #2a302b;
+  border-bottom: 1px solid #3a423b;
+  font-weight: 600;
+}
+
+.block-count {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: #a5d6a7;
+}
+
+.block-count.over {
+  color: #ffcc80;
+}
+
+.blockly-div {
+  flex: 1;
+  min-height: 0;
+}
+
+.frog-gutter {
+  background: #2f3a30;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.frog-gutter:hover,
+.frog-gutter:focus-visible {
+  background: #4caf50;
+  outline: none;
+}
+
+.speed-select {
+  width: auto;
+}
+
+/* ---------- Pond ---------- */
+
+.pane-pond {
+  position: relative;
+}
+
+.pond-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 0.6rem;
+}
+
+.pond {
+  width: 100%;
+  height: 100%;
+}
+
+.frog-pond-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.frog-pond-svg .bank {
+  fill: #5d7a34;
+}
+
+.frog-pond-svg .reeds path {
+  stroke: #8fb34a;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.frog-pond-svg .water {
+  fill: #2f86c4;
+}
+
+.frog-pond-svg .wave {
+  stroke: #7cc0ee;
+  stroke-width: 2;
+  fill: none;
+  opacity: 0.55;
+}
+
+.frog-pond-svg .pad path:first-child {
+  fill: #43a047;
+  stroke: #1b5e20;
+  stroke-width: 2;
+}
+
+.frog-pond-svg .pad .vein {
+  stroke: #81c784;
+  stroke-width: 1.5;
+  fill: none;
+}
+
+.frog-pond-svg .mist-cloud circle {
+  fill: #f5f7fa;
+  opacity: 0.8;
+}
+
+.frog-pond-svg .morning-mist rect {
+  fill: #eef2f5;
+}
+
+.frog-pond-svg .log rect {
+  fill: #8d5a2b;
+  stroke: #4e2f12;
+  stroke-width: 2;
+}
+
+.frog-pond-svg .log .grain {
+  stroke: #5d3a17;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.frog-pond-svg .log .end {
+  fill: #d7a86e;
+  stroke: #4e2f12;
+  stroke-width: 2;
+}
+
+.frog-pond-svg .log .ring {
+  fill: none;
+  stroke: #8d5a2b;
+  stroke-width: 1.5;
+}
+
+.frog-pond-svg .flower ellipse {
+  fill: #f48fb1;
+  stroke: #ad1457;
+  stroke-width: 1;
+}
+
+.frog-pond-svg .flower .centre {
+  fill: #ffd54f;
+  stroke: #f57f17;
+}
+
+.frog-pond-svg .fly .body {
+  fill: #212121;
+}
+
+.frog-pond-svg .fly .wing {
+  fill: #e3f2fd;
+  stroke: #90a4ae;
+  stroke-width: 0.8;
+  opacity: 0.9;
+}
+
+.frog-pond-svg .fly .fly-hover {
+  animation: fly-hover 1.2s ease-in-out infinite alternate;
+}
+
+.frog-pond-svg .fly.eaten {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+@keyframes fly-hover {
+  from { transform: translateY(-2px); }
+  to { transform: translateY(2px); }
+}
+
+.frog-pond-svg .frog .skin {
+  fill: #7cb342;
+  stroke: #33691e;
+  stroke-width: 2;
+}
+
+.frog-pond-svg .frog .legs path {
+  fill: none;
+  stroke: #558b2f;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.frog-pond-svg .frog .spot {
+  fill: #558b2f;
+}
+
+.frog-pond-svg .frog .eye {
+  fill: #ffffff;
+  stroke: #33691e;
+  stroke-width: 1.5;
+}
+
+.frog-pond-svg .frog .pupil {
+  fill: #111;
+}
+
+.frog-pond-svg .frog .mouth {
+  fill: none;
+  stroke: #33691e;
+  stroke-width: 1.5;
+}
+
+.frog-pond-svg .look-beam line {
+  stroke: #ffeb3b;
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+}
+
+.frog-pond-svg .look-beam.blind line {
+  stroke: #e0e0e0;
+}
+
+.frog-pond-svg .look-beam text,
+.frog-pond-svg .croak-bubble text {
+  font: 600 14px system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 3px;
+  fill: #fff;
+}
+
+.frog-pond-svg .croak-bubble rect,
+.frog-pond-svg .croak-bubble path {
+  fill: #fffde7;
+  stroke: #5d4037;
+  stroke-width: 1.5;
+}
+
+.frog-pond-svg .croak-bubble text {
+  stroke: none;
+  fill: #3e2723;
+}
+
+.frog-pond-svg .bonk {
+  font: 800 16px system-ui, sans-serif;
+  fill: #ffeb3b;
+  stroke: #b71c1c;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+.frog-pond-svg .ripple {
+  fill: none;
+  stroke: #e3f2fd;
+  stroke-width: 3;
+}
+
+.result {
+  margin: 0 0.6rem 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.result-won {
+  background: #1b5e20;
+  border: 1px solid #66bb6a;
+}
+
+.result-lost {
+  background: #4e342e;
+  border: 1px solid #ff8a65;
+}
+
+.result-problem {
+  background: #37474f;
+  border: 1px solid #90a4ae;
+}
+
+.croak-log {
+  max-height: 5.5rem;
+  overflow-y: auto;
+  margin: 0 0.6rem 0.6rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: #fff59d;
+}
+
+.croak-log:empty {
+  display: none;
+}
+
+/* ---------- Python ---------- */
+
+.python-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.python-note {
+  padding: 0.5rem 0.7rem;
+  background: #263238;
+  border-top: 1px solid #37474f;
+  color: #cfd8dc;
+}
+
+.python-note:empty {
+  display: none;
+}
+
+.py-running {
+  position: absolute;
+  background: rgba(255, 235, 59, 0.28);
+}
+
+.py-selected {
+  position: absolute;
+  background: rgba(124, 179, 66, 0.25);
+}
+
+/* ---------- Narrow screens: stack the panes ---------- */
+
+@media (max-width: 991.98px) {
+  .frog-page {
+    height: auto;
+    overflow: auto;
+  }
+
+  .frog-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .frog-gutter {
+    display: none;
+  }
+
+  .pane-blocks {
+    height: 60vh;
+  }
+
+  .pane-pond {
+    height: 55vh;
+  }
+
+  .pane-python {
+    height: 50vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frog-pond-svg .fly .fly-hover {
+    animation: none;
+  }
+}
+
+/* Room below the text so underscores aren't clipped */
+.python-editor.ace_editor {
+  line-height: 1.5;
+}

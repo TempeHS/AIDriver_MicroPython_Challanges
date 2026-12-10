@@ -9,6 +9,7 @@ My Robot moves 1000mm away from an object then comes to a stop.
 ## Before You Begin
 
 1. Complete [Module 3: Asking questions and making decisions!](https://groklearning.com/learn/python-for-beginners/2/0/) to learn about asking questions and making decisions in the Python language.
+2. Complete [Frog Hop Stage 4: Sensing & conditions](https://tempehs.github.io/AIDriver_MicroPython_Challanges/frog.html?stage=4) to practise using the distance sensor with blocks, then see it written as AIDriver Python.
 
 ## Flowchart Of The Algorithm
 
