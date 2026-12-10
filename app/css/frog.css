@@ -75,6 +75,11 @@
 .hint-text {
   color: #ffe082;
   font-size: 0.95rem;
+  padding-left: 1.5rem;
+}
+
+.hint-text li + li {
+  margin-top: 0.15rem;
 }
 
 /* ---------- Three panes ---------- */
@@ -111,9 +116,24 @@
   font-weight: 400;
   font-size: 0.85rem;
   color: #a5d6a7;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.block-count strong {
+  color: #e8f5e9;
+}
+
+.block-targets {
+  font-size: 0.8rem;
 }
 
 .block-count.over {
+  color: #ffcc80;
+}
+
+.block-count.over strong {
   color: #ffcc80;
 }
 

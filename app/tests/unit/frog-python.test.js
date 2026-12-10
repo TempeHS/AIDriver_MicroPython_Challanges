@@ -103,10 +103,41 @@ describe("Generated Python", () => {
     );
   });
 
-  test("empty loop bodies get pass", () => {
-    expect(body(A.program([A.whileDo(A.compare(">", A.look(), 300), [])]))).toBe(
-      "while my_robot.read_distance() > 300:\n    pass",
-    );
+  describe("unfinished blocks aren't shown (no 'pass' or 'None')", () => {
+    test("a loop with nothing inside", () => {
+      expect(body(A.program([A.hop(), A.whileDo(A.compare(">", A.look(), 300), [])]))).toBe(
+        "my_robot.drive_forward(wheel_speed, wheel_speed)\nhold_state(hop_time)\nmy_robot.brake()",
+      );
+    });
+
+    test("an if with an empty slot, inside repeat forever", () => {
+      const gen = FrogPython.generate(A.program([A.forever([A.ifDo(A.missing(), [])])]));
+      expect(gen.code).not.toMatch(/\bNone\b|\bpass\b|while True/);
+    });
+
+    test("a comparison with one side empty", () => {
+      const code = body(A.program([A.ifDo(A.compare("<", A.look(), A.missing()), [A.hop()]), A.turnRight()]));
+      expect(code).not.toMatch(/\bif\b|None/);
+      expect(code).toContain("my_robot.rotate_right(turn_speed)");
+    });
+
+    test("an empty else is dropped but the if stays", () => {
+      const code = body(A.program([A.ifDo(A.compare("<", A.look(), 300), [A.hop()], [])]));
+      expect(code).toContain("if my_robot.read_distance() < 300:");
+      expect(code).not.toContain("else");
+    });
+
+    test("an empty function and calls to it", () => {
+      const code = body(A.program([A.call("hop"), A.turnLeft()], { hop: [] }));
+      expect(code).not.toMatch(/def |hop\(\)|pass/);
+      expect(code).toContain("my_robot.rotate_left(turn_speed)");
+    });
+
+    test("no level's starter shows 'pass' or 'None'", () => {
+      for (const l of FrogLevels.LEVELS.filter((x) => x.starter)) {
+        expect(FrogPython.generate(l.starter).code).not.toMatch(/\bpass\b|\bNone\b/);
+      }
+    });
   });
 
   test("variables, maths and croak", () => {
@@ -247,5 +278,17 @@ describe("Every level's Python is valid AIDriver code", () => {
     expect(result.errors).toEqual([]);
     expect(window.Validator.validateFunctionCalls(code)).toEqual([]);
     expect(window.Validator.validateMethodUsage(code)).toEqual([]);
+  });
+});
+
+describe("Show setup", () => {
+  test("the header is just the imports and robot creation; settings come after it", () => {
+    const gen = FrogPython.generate(A.program([A.hop(), A.turnRight()]));
+    const header = gen.lines.slice(0, gen.headerLines);
+    expect(header.join("\n")).toContain("from aidriver import AIDriver, hold_state");
+    expect(header.join("\n")).toContain("my_robot = AIDriver()");
+    expect(header.some((l) => /wheel_speed|hop_time|turn_speed|turn_time/.test(l))).toBe(false);
+    const settings = gen.lines.slice(gen.headerLines, gen.setupLines).join("\n");
+    for (const name of ["wheel_speed", "hop_time", "turn_speed", "turn_time"]) expect(settings).toContain(name);
   });
 });

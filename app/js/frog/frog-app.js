@@ -27,6 +27,8 @@ const FrogApp = (function () {
     stepping: false,
     stepResolve: null,
     stopRequested: false,
+    runStartedAt: 0,
+    enterTarget: null, // Button Enter presses when a result is showing
     loading: false,
     markers: [],
     highlightedId: null,
@@ -113,6 +115,10 @@ const FrogApp = (function () {
       grid: { spacing: 24, length: 2, colour: "#343b35", snap: true },
     });
 
+    // Enter on the blocks area means "next" (see enterChoosesNext), not
+    // Blockly's "Use the arrow keys to navigate" popup
+    Blockly.WorkspaceSvg.prototype.performAction = function () {};
+
     state.workspace.registerButtonCallback("FROG_NEW_VARIABLE", (button) => {
       Blockly.Variables.createVariableButtonHandler(button.getTargetWorkspace());
     });
@@ -198,8 +204,8 @@ const FrogApp = (function () {
     // Leave Enter alone while typing (Blockly fields, menus, the Python editor)
     if (target.closest && target.closest("input, textarea, select, [contenteditable], .ace_editor, .blocklyWidgetDiv")) return;
     if (state.running || $("resultPanel").classList.contains("d-none")) return;
-    const next = ["btnNextLevel", "btnTryAgain"].map($).find((btn) => !btn.classList.contains("d-none"));
-    if (next) {
+    const next = state.enterTarget && $(state.enterTarget);
+    if (next && !next.classList.contains("d-none")) {
       e.preventDefault();
       next.click();
     }
@@ -365,14 +371,15 @@ const FrogApp = (function () {
     const created = (event.ids || []).map((id) => ws.getBlockById(id)).filter(Boolean);
     const bad = FrogBlocks.disallowedBlocks(state.level, created);
     if (!bad.length) return;
-    const root = ws.getBlockById(event.blockId);
-    if (!root) return;
-    // Same undo group as the paste, so one Undo puts things back as they were
-    Blockly.Events.setGroup(event.group || true);
+    // Remove just those blocks (the rest of the stack closes up). Events are off
+    // so they don't land in the bin, where they could never be used.
+    Blockly.Events.disable();
     try {
-      root.dispose(true);
+      bad.forEach((b) => {
+        if (!b.isDisposed()) b.dispose(true);
+      });
     } finally {
-      Blockly.Events.setGroup(false);
+      Blockly.Events.enable();
     }
     const names = [...new Set(bad.map((b) => `'${FrogBlocks.blockLabel(b.type)}'`))];
     const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
@@ -403,9 +410,10 @@ const FrogApp = (function () {
     let code = gen.code;
     state.displayOffset = 0;
     if (!$("showSetup").checked) {
-      const body = gen.lines.slice(gen.setupLines);
+      // Hide the imports and robot creation; keep the speed and time settings
+      const body = gen.lines.slice(gen.headerLines);
       code = ["# (robot setup hidden)", ...body].join("\n") + "\n";
-      state.displayOffset = gen.setupLines - 1;
+      state.displayOffset = gen.headerLines - 1;
     }
     state.python.setValue(code, -1);
     clearPythonMarkers();
@@ -413,10 +421,16 @@ const FrogApp = (function () {
     const count = FrogAst.countBlocks(program);
     const t = FrogLevels.starTargets(state.level);
     const el = $("blockCount");
-    el.textContent = `${count} block${count === 1 ? "" : "s"} · ★★★ at ${t.three} · ★★ at ${t.two}`;
-    el.title = "Stars when the frog wins: ★★★ at the first number of blocks or fewer, ★★ at the second, ★ for any other win. Hints never cost stars.";
+    el.innerHTML = "";
+    const used = document.createElement("strong");
+    used.textContent = `Blocks used: ${count}`;
+    const targets = document.createElement("span");
+    targets.className = "block-targets";
+    targets.textContent = `★★★ needs ${t.three} or fewer · ★★ needs ${t.two} or fewer`;
+    el.append(used, targets);
+    el.title = `When the frog wins: ${t.three} blocks or fewer earns ★★★, ${t.two} or fewer earns ★★, any other win earns ★. Hints never cost stars.`;
     el.classList.toggle("over", count > t.three);
-    if (loose) el.textContent += ` · ${loose} not attached`;
+    if (loose) used.textContent += ` (${loose} not attached)`;
   }
 
   /** Map an ACE row (0-based) to the block id that wrote it. */
@@ -465,7 +479,9 @@ const FrogApp = (function () {
   /** Problems that stop the program running, with their blocks. */
   function problemsWith(program, problems) {
     // Blocks from outside this level (old saves, for example) must go before it runs
-    const outside = FrogBlocks.disallowedBlocks(state.level, state.workspace.getAllBlocks(false)).filter((b) => b.isEnabled());
+    const outside = FrogBlocks.disallowedBlocks(state.level, state.workspace.getAllBlocks(false)).filter(
+      (b) => b.isEnabled() && !b.getInheritedDisabled(),
+    );
     const notAllowed = outside.map((b) => ({
       id: b.id,
       message: `'${FrogBlocks.blockLabel(b.type)}' isn't in this level's blocks. Remove it and use only the blocks in the left panel.`,
@@ -489,8 +505,8 @@ const FrogApp = (function () {
         state.stepping = false;
         if (state.stepResolve) state.stepResolve();
         setRunning(true, false);
-      } else if (!stepping) {
-        // While running, the Run button is a Stop button
+      } else if (!stepping && Date.now() - state.runStartedAt > 500) {
+        // While running, the Run button is a Stop button (a double-click on Run doesn't count)
         stopRun();
       }
       return;
@@ -516,6 +532,7 @@ const FrogApp = (function () {
     clearCroaks();
     showPond();
     setRunning(true, stepping);
+    state.runStartedAt = Date.now();
 
     const it = new FrogInterpreter(program, pond, { maxSteps: level.maxSteps }).run();
     let result = null;
@@ -557,12 +574,12 @@ const FrogApp = (function () {
     }
 
     // Reaching the goal isn't enough: the level's skill must be in the program
-    const missing = FrogLevels.missingRequired(level, program);
+    const missing = FrogLevels.missingRequired(level, result.typesRun);
     if (missing.length) {
       const blocks = FrogLevels.listBlocks(missing);
       showResult(
         "lost",
-        `The frog got there, but the level isn't complete. Your program must use ${blocks}: that's the skill this level is practising. Change your program to use ${missing.length > 1 ? "them" : "it"}, then press Run.`,
+        `That worked, but the level isn't complete. Your program must use ${blocks} to solve it (blocks that never run don't count). That's the skill this level is practising.`,
       );
       return;
     }
@@ -684,9 +701,14 @@ const FrogApp = (function () {
   function showHint() {
     const hints = state.level.hints || [];
     if (state.hintsShown < hints.length) state.hintsShown++;
-    const shown = hints.slice(0, state.hintsShown).map((h, i) => `Hint ${i + 1}: ${h}`);
-    $("hintText").textContent = shown.join("  ");
-    $("hintText").classList.remove("d-none");
+    const list = $("hintText");
+    list.innerHTML = "";
+    hints.slice(0, state.hintsShown).forEach((text) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      list.appendChild(item);
+    });
+    list.classList.remove("d-none");
     $("btnHint").disabled = state.hintsShown >= hints.length;
   }
 
@@ -707,7 +729,12 @@ const FrogApp = (function () {
     $("btnTryAgain").classList.toggle("d-none", kind === "problem");
     $("liveStatus").textContent = `${RESULT_TITLES[kind]} ${message}`;
     showPond();
-    if (kind === "won") $("btnNextLevel").focus({ preventScroll: true });
+    // Enter: Next level after ★★★; Try again after fewer stars or a miss
+    const hasNext = kind === "won" && !!FrogLevels.next(state.level.id);
+    if (kind === "won" && stars === 3 && hasNext) state.enterTarget = "btnNextLevel";
+    else if (kind === "problem") state.enterTarget = null;
+    else state.enterTarget = "btnTryAgain";
+    if (state.enterTarget) $(state.enterTarget).focus({ preventScroll: true });
   }
 
   /** When the panes are stacked (narrow screens), bring the pond into view. */

@@ -104,6 +104,51 @@ const FrogPython = (function () {
   const code = (e) => expression(e)[0];
 
   /** Which helper code the program needs. */
+  /** An expression with every slot filled in. */
+  const filled = (e) => !!e && e.type !== "missing" && FrogAst.exprsOf(e).every(filled);
+
+  /**
+   * Only finished blocks become Python. A block with an empty slot, or a loop
+   * or if with nothing inside, is left out until it's finished, so the panel
+   * never shows placeholder code like "if None:" or "pass", which real AIDriver
+   * programs don't use. (The Run button still reports empty slots.)
+   * @param {Array} list statements
+   * @param {Set<string>} fns names of functions that are shown
+   */
+  function finished(list, fns) {
+    const out = [];
+    for (const s of list || []) {
+      if (!FrogAst.exprsOf(s).every(filled)) continue;
+      if (s.type === "call" && !fns.has(s.name)) continue;
+      if (["repeat", "forever", "while"].includes(s.type)) {
+        const body = finished(s.body, fns);
+        if (body.length) out.push({ ...s, body });
+      } else if (s.type === "if") {
+        const then = finished(s.then, fns);
+        const otherwise = s.else ? finished(s.else, fns) : [];
+        if (then.length) out.push({ ...s, then, else: otherwise.length ? otherwise : null });
+      } else {
+        out.push(s);
+      }
+    }
+    return out;
+  }
+
+  /** The finished part of a program (see finished). */
+  function finishedProgram(program) {
+    // A function counts once it has a finished block inside (calls can't nest deeply, so two passes settle it)
+    let fns = new Set((program.functions || []).map((f) => f.name));
+    for (let pass = 0; pass < 2; pass++) {
+      fns = new Set((program.functions || []).filter((f) => finished(f.body, fns).length).map((f) => f.name));
+    }
+    return {
+      main: finished(program.main, fns),
+      functions: (program.functions || [])
+        .filter((f) => fns.has(f.name))
+        .map((f) => ({ ...f, body: finished(f.body, fns) })),
+    };
+  }
+
   function usage(program) {
     const used = { hop: false, turnLeft: false, turnRight: false, longJump: false };
     FrogAst.walk(program, (n) => {
@@ -127,9 +172,11 @@ const FrogPython = (function () {
   /**
    * Generate Python.
    * @param {{main: Array, functions: Array}} program
-   * @returns {{code: string, lines: string[], lineMap: Object<string, {lines: number[], start: number, end: number}>, lineToId: Array<?string>, setupLines: number}}
+   * @returns {{code: string, lines: string[], lineMap: Object<string, {lines: number[], start: number, end: number}>, lineToId: Array<?string>, setupLines: number, headerLines: number}}
+   *   setupLines: lines before the program (header + settings); headerLines: just the import/robot header
    */
-  function generate(program) {
+  function generate(fullProgram) {
+    const program = finishedProgram(fullProgram);
     const lines = [];
     const lineToId = [];
     const lineMap = {};
@@ -153,6 +200,8 @@ const FrogPython = (function () {
 
     SETUP.forEach((l) => emit(l));
     emit("");
+    // "Show setup" hides only these lines; the robot settings below stay visible
+    const headerLines = lines.length;
 
     if (used.hop || used.longJump || used.turnLeft || used.turnRight) {
       if (used.hop || used.longJump) {
@@ -168,13 +217,8 @@ const FrogPython = (function () {
 
     const setupLines = lines.length;
 
-    const block = (list, depth, scope) => {
-      if (!list || list.length === 0) {
-        emit("pass", null, depth);
-        return;
-      }
-      list.forEach((s) => statement(s, depth, scope));
-    };
+    // Lists are already finished (never empty except the main program)
+    const block = (list, depth, scope) => (list || []).forEach((s) => statement(s, depth, scope));
 
     const statement = (s, d, scope) => {
       switch (s.type) {
@@ -248,7 +292,7 @@ const FrogPython = (function () {
           emit(`${s.name}()`, s.id, d);
           break;
         default:
-          emit("pass", s.id, d);
+          break;
       }
     };
 
@@ -262,18 +306,13 @@ const FrogPython = (function () {
     });
 
     block(program.main, 0, { repeatDepth: 0 });
-    // An empty program is just the setup; drop the lone "pass"
-    if ((program.main || []).length === 0) {
-      lines.pop();
-      lineToId.pop();
-    }
 
     while (lines.length && lines[lines.length - 1] === "") {
       lines.pop();
       lineToId.pop();
     }
 
-    return { code: lines.join("\n") + "\n", lines, lineMap, lineToId, setupLines };
+    return { code: lines.join("\n") + "\n", lines, lineMap, lineToId, setupLines, headerLines };
   }
 
   /**

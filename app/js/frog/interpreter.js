@@ -52,6 +52,7 @@ const FrogInterpreter = (function () {
     this.depth = 0;
     this.vars = new Map();
     this.leftOver = false; // Set when the run ends with work still to do
+    this.typesRun = new Set(); // Structures that actually ran (for a level's "Must use")
     this.functions = new Map();
     (program.functions || []).forEach((f) => this.functions.set(f.name, f));
   }
@@ -82,6 +83,7 @@ const FrogInterpreter = (function () {
       steps: this.steps,
       // Won with blocks (or loop repeats) still to run
       stoppedEarly: this.pond.status === "won" && this.leftOver,
+      typesRun: this.typesRun,
     };
   };
 
@@ -127,6 +129,7 @@ const FrogInterpreter = (function () {
 
   Interpreter.prototype.statement = function* (s) {
     this.tick();
+    this.typesRun.add(s.type);
     yield { type: "step", id: s.id };
 
     switch (s.type) {
@@ -227,6 +230,7 @@ const FrogInterpreter = (function () {
           throw new FrogError(`"${s.name}" keeps calling itself and never stops.`, s.id);
         }
         this.depth++;
+        this.typesRun.add("def");
         try {
           yield* this.block(fn.body);
         } finally {
@@ -267,6 +271,7 @@ const FrogInterpreter = (function () {
     if (!e || e.type === "missing") {
       throw new FrogError("A block has an empty slot. Fill it in.", e ? e.id : null);
     }
+    this.typesRun.add(e.type);
     switch (e.type) {
       case "num":
       case "text":

@@ -794,10 +794,16 @@ const FrogLevels = (function () {
   };
   const blockName = (type) => BLOCK_NAMES[type] || type;
 
-  /** Required structures the program doesn't use (empty when it's allowed to win). */
-  function missingRequired(level, program) {
-    const used = FrogAst.typesUsed(program);
-    return (level.requires || []).filter((type) => !used.has(type));
+  /**
+   * Required structures that didn't run (empty when the level may be completed).
+   * @param {object} level
+   * @param {Set<string>|Array<string>} typesRun the run result's typesRun: only
+   *   blocks that actually ran count, so a loop tacked on after the win, or a
+   *   function nobody calls, doesn't meet the rule.
+   */
+  function missingRequired(level, typesRun) {
+    const ran = new Set(typesRun);
+    return (level.requires || []).filter((type) => !ran.has(type));
   }
 
   /** "'a'", "'a' and 'b'", "'a', 'b' and 'c'" */

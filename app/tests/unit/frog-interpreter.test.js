@@ -286,7 +286,8 @@ describe("Required structures (hard rule)", () => {
     });
 
   test.each(FrogLevels.LEVELS.map((l) => [l.id, l.title, l]))("level %i (%s): the reference solution uses everything required", (_id, _t, l) => {
-    expect(FrogLevels.missingRequired(l, l.solution)).toEqual([]);
+    // On every pond, the required structures actually run
+    for (const r of runOnAllLayouts(l, l.solution)) expect(FrogLevels.missingRequired(l, r.typesRun)).toEqual([]);
   });
 
   test("every level past the first stage requires something", () => {
@@ -296,8 +297,9 @@ describe("Required structures (hard rule)", () => {
   test.each([5, 6, 7, 8, 9])("level %i: writing the loop out still reaches the flower but misses the requirement", (id) => {
     const l = FrogLevels.get(id);
     const noLoop = { main: unroll(l.solution.main), functions: [] };
-    expect(runOnAllLayouts(l, noLoop).every((r) => r.status === "won")).toBe(true);
-    expect(FrogLevels.missingRequired(l, noLoop).length).toBeGreaterThan(0);
+    const results = runOnAllLayouts(l, noLoop);
+    expect(results.every((r) => r.status === "won")).toBe(true);
+    expect(FrogLevels.missingRequired(l, results[0].typesRun).length).toBeGreaterThan(0);
   });
 
   test("required blocks are listed with the words on the blocks", () => {
@@ -307,6 +309,34 @@ describe("Required structures (hard rule)", () => {
 
   test("a function only counts when it's called", () => {
     const l = FrogLevels.get(20);
-    expect(FrogLevels.missingRequired(l, A.program([], { hop: [A.kick(200, 200)] }))).toEqual(["call"]);
+    const r = runOnAllLayouts(l, A.program([A.kick(200, 200)], { hop: [A.kick(200, 200)] }))[0];
+    expect(FrogLevels.missingRequired(l, r.typesRun)).toEqual(["def", "call"]);
+  });
+
+  test("a loop tacked on after the frog has won doesn't count", () => {
+    const l = FrogLevels.get(8);
+    const moves = unroll(l.solution.main);
+    const r = runOnAllLayouts(l, A.program([...moves, A.forever([])]))[0];
+    expect(r.status).toBe("won");
+    expect(FrogLevels.missingRequired(l, r.typesRun)).toEqual(["forever"]);
+  });
+
+  test("blocks in a function nobody calls don't count", () => {
+    const l = FrogLevels.get(8);
+    const r = runOnAllLayouts(l, A.program(unroll(l.solution.main), { spare: [A.forever([A.hop()])] }))[0];
+    expect(FrogLevels.missingRequired(l, r.typesRun)).toEqual(["forever"]);
+  });
+
+  test("structures used inside a called function count", () => {
+    const l = FrogLevels.get(8);
+    const r = runOnAllLayouts(l, A.program([A.call("go")], { go: l.solution.main }))[0];
+    expect(r.status).toBe("won");
+    expect(FrogLevels.missingRequired(l, r.typesRun)).toEqual([]);
+  });
+
+  test("a sensor read inside another block counts", () => {
+    const l = FrogLevels.get(14);
+    const r = runOnAllLayouts(l, l.solution)[0];
+    expect(r.typesRun.has("look")).toBe(true);
   });
 });
