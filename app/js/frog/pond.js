@@ -321,7 +321,12 @@ const FrogPond = (function () {
       this.lose("The program finished before the frog reached its goal.");
       return;
     }
-    this.win(goal.flower ? "The frog stopped on the flower!" : "Level complete!");
+    // Say what went right (the card's title already says "Level complete!")
+    let message = "The frog did everything it needed to.";
+    if (goal.flower) message = "The frog stopped on the flower!";
+    else if (goal.croak === "flies") message = `The frog ate every fly and croaked the right count: ${this.eaten}.`;
+    else if (goal.croak === "distance") message = `The frog croaked the right distance: ${this.trueDistance()} mm.`;
+    this.win(message);
   };
 
   /** Plain summary of where things are, for the renderer. */

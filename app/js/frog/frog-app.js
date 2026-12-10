@@ -734,6 +734,8 @@ const FrogApp = (function () {
     if (kind === "won" && stars === 3 && hasNext) state.enterTarget = "btnNextLevel";
     else if (kind === "problem") state.enterTarget = null;
     else state.enterTarget = "btnTryAgain";
+    // Show which button Enter will press (a focus ring alone isn't drawn after a mouse click)
+    ["btnNextLevel", "btnTryAgain"].forEach((id) => $(id).classList.toggle("enter-target", id === state.enterTarget));
     if (state.enterTarget) $(state.enterTarget).focus({ preventScroll: true });
   }
 
