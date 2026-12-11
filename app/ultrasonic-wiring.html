@@ -393,13 +393,14 @@ function drawLens(g, clip, clipC, f, L, zDefault, cap, capSide) {
     ${capSide < 0 ? `<text class="lens-cap" x="${L.cx - L.r - 10}" y="${L.cy + 5}" text-anchor="end">${cap}</text>` : `<text class="lens-cap" x="${L.cx}" y="${L.cy + L.r + 22}" text-anchor="middle">${cap}</text>`}`;
 }
 
-const DRAW_DUR = 1.3; // seconds for a new wire to draw itself
+const DRAW_DUR = 1.6; // seconds for a new wire to draw itself
 // show the step's new wire drawn to fraction k (0–1, eased); its far plug appears when it is done
 function wireAt(k) {
   const paths = [...world.querySelectorAll('path[data-k="new"]')];
   const plugs = [...world.querySelectorAll('[data-k="plug"]')];
   if (!paths.length) return;
-  const L = paths[0].getTotalLength(), e = 1 - (1 - Math.min(1, k)) ** 3;
+  const c = Math.min(1, k), L = paths[0].getTotalLength();
+  const e = c < 0.5 ? 4 * c ** 3 : 1 - (2 - 2 * c) ** 3 / 2; // ease in and out: no sudden jump at the start
   // the gap is longer than the path, so no tail of the wire shows before it is drawn
   paths.forEach(p => { p.setAttribute('stroke-dasharray', `${L} ${L + 40}`); p.setAttribute('stroke-dashoffset', L * (1 - e)); });
   plugs.forEach((p, i) => p.setAttribute('opacity', k >= 1 || i % 2 === 0 ? 1 : 0));
