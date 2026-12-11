@@ -13,9 +13,9 @@ python3 docs/images/dev/step2.py           # -> step_2_omni.png      (step 3: ma
 python3 docs/images/dev/step3.py           # -> step_3_omni.png      (step 4: motor brackets)
 python3 docs/images/dev/step4.py           # -> dev/step_4_omni.png  (motors + omni wheel, both panels)
 python3 docs/images/dev/split_step4.py     # -> step_4a_omni.png + step_4b_omni.png (steps 5 and 6)
-python3 docs/images/dev/fix_step4a.py      # -> step_4a_omni.png: axle tab and caption back in front of the motor
+python3 docs/images/dev/fix_step4a.py      # -> step_4a_omni.png: axle tab and caption back in front of the motor, "cables face inwards" note (needs the Loma font, fonts-tlwg-loma)
 python3 docs/images/dev/step5.py           # -> step_5_wheels.png    (step 7: wheels onto the motors)
-python3 docs/images/dev/renumber.py        # last: sets each image's step badge to match the instructions
+python3 docs/images/dev/renumber.py        # last: redraws every step badge (smooth disc, Loma digits), step_1.png included
 ```
 
 Outputs without `dev/` go in `docs/images/`. The output file names keep the old step numbers; `renumber.py` puts the current step number on each badge.
@@ -26,7 +26,7 @@ Outputs without `dev/` go in `docs/images/`. The output file names keep the old 
 
 | File | Used for |
 | --- | --- |
-| `step_1.png` | The axle drawing in step 2, and the "1" badge. Also shown as-is in step 1 (a copy is in `docs/images/`). |
+| `step_1.png` | The axle drawing in step 2, and the "1" badge. Also step 1 itself: `renumber.py` writes it to `docs/images/step_1.png` with a redrawn badge. |
 | `step_2.png` | Base drawing for step 3; the "5" badge digit. |
 | `step_3.png` | Base drawing for step 4. |
 | `step_4.png` | Base drawing for steps 5, 6 and 7. |

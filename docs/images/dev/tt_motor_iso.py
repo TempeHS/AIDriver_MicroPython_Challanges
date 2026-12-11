@@ -139,7 +139,7 @@ def bezier(p0, p1, p2, p3, n=40):
         pts.append(tuple(s**3*a + 3*s*s*t*b + 3*s*t*t*c + t**3*d for a, b, c, d in zip(p0, p1, p2, p3)))
     return pts
 
-def wire(pts3, r=0.85, tip=True):
+def wire(pts3, r=0.85, tip=True, fill="#fff"):
     """Insulated wire as an outlined tube, with a stripped copper tip."""
     if SUPPRESS:
         return
@@ -148,7 +148,7 @@ def wire(pts3, r=0.85, tip=True):
     d = "M" + " L".join(f"{x:.2f},{y:.2f}" for x, y in pts)
     wpx = 2 * r * SCALE
     out.append(f'<path d="{d}" fill="none" stroke="#000" stroke-width="{wpx + 2*STROKE:.2f}" stroke-linecap="butt" stroke-linejoin="round"/>')
-    out.append(f'<path d="{d}" fill="none" stroke="#fff" stroke-width="{wpx:.2f}" stroke-linecap="butt" stroke-linejoin="round"/>')
+    out.append(f'<path d="{d}" fill="none" stroke="{fill}" stroke-width="{wpx:.2f}" stroke-linecap="butt" stroke-linejoin="round"/>')
     if not tip:
         return
     # butt end cap line + stripped strands
@@ -205,6 +205,9 @@ def can():
 LEAD = float(os.environ.get('LEAD', 22))   # how far the leads reach sideways (mm)
 TS = int(os.environ.get('TS', -1))  # both tags on this side of the end cap (local x)
 TAG_Z = (ZC - 3.8, ZC + 3.8)       # lower, upper (local z)
+# lead colours per tag: the red lead is on the lower tag (local z), so the inverted (left) motor
+# shows red on top and the upright (right) motor red underneath, as on the real part
+LEAD_COL = ("#d8312b", "#26282b")
 TERM_R0, TERM_R1 = 9.4, 13.6
 X_TAG = W/2 + TS * (TERM_R1 - 1.7)
 DOWN = 1 if INV else -1             # world "down" expressed in local z
@@ -232,9 +235,9 @@ def lead_pts(z0, i):
 def leads(split=False):
     order = sorted(range(2), key=lambda i: depth((0, 0, TAG_Z[i])))   # far first
     if split:   # tags on the hidden side: the bit beside the can goes behind it
-        return [lambda i=i: wire(lead_pts(TAG_Z[i], i)[0], tip=False) for i in order], \
-               [lambda i=i: wire(lead_pts(TAG_Z[i], i)[1]) for i in order]
-    return [lambda i=i: wire(sum(lead_pts(TAG_Z[i], i), [])) for i in order]
+        return [lambda i=i: wire(lead_pts(TAG_Z[i], i)[0], tip=False, fill=LEAD_COL[i]) for i in order], \
+               [lambda i=i: wire(lead_pts(TAG_Z[i], i)[1], fill=LEAD_COL[i]) for i in order]
+    return [lambda i=i: wire(sum(lead_pts(TAG_Z[i], i), []), fill=LEAD_COL[i]) for i in order]
 
 def tags():
     for z0 in sorted(TAG_Z, key=lambda z: depth((0, 0, z))):

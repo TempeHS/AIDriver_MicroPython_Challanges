@@ -155,6 +155,7 @@ const EMBED = location.hash === '#embed';
 document.documentElement.classList.toggle('embed', EMBED);
 const LAST_PLAYED = 5; // Play runs Pins → Check; Mistakes is visited by hand
 const PITCH = 24, TOPY = 142, BOTY = 500;
+const LABEL_TOP = 166, LABEL_BOT = 476;   // where the printed pin numbers start, clear of the header outline
 
 // ---- board pin layout (Uno R3 header layout) ----
 const pins = {};
@@ -170,7 +171,7 @@ headers.forEach((h, g) => {
 });
 // bracket under (top strips) or over (bottom strips) a group's labels, with its name
 function groupSvg(h, col, w, fill) {
-  const top = h.y === TOPY, by = top ? 204 : 434, tip = top ? -7 : 7, cy = top ? 224 : 422;
+  const top = h.y === TOPY, by = top ? 208 : 430, tip = top ? -7 : 7, cy = top ? 228 : 418;
   const mid = (h.x1 + h.x2) / 2;
   let o = `<rect x="${h.x1 - 5}" y="${h.y - 17}" width="${h.x2 - h.x1 + 10}" height="34" rx="7" fill="none" stroke="${col}" stroke-width="${w}"/>
   <path d="M${h.x1} ${by + tip}V${by}H${h.x2}V${by + tip}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`;
@@ -210,11 +211,12 @@ function rounded(pts, r) {
 
 // ---- static drawing ----
 function boardSvg() {
-  let s = `<rect x="40" y="115" width="520" height="410" rx="18" fill="var(--board)"/>
-  <rect x="40" y="115" width="520" height="410" rx="18" fill="none" stroke="#555b62" stroke-width="3"/>`;
-  s += `<rect x="24" y="200" width="74" height="72" rx="4" fill="#b7bfc6" stroke="#7b858e" stroke-width="2"/><rect x="34" y="214" width="44" height="44" rx="3" fill="#8b949c"/>
-  <text class="silk" x="61" y="290" text-anchor="middle">USB</text>
-  <rect x="24" y="400" width="78" height="64" rx="6" fill="#1b1d20"/><circle cx="58" cy="432" r="14" fill="#3a3d42"/>`;
+  // USB-C socket and DC jack stick out past the left edge, drawn as in screw-terminals.html
+  let s = `<rect x="13" y="212" width="52" height="48" rx="3" fill="#b7bfc6" stroke="#7b858e" stroke-width="2"/><rect x="20" y="222" width="38" height="28" rx="2" fill="#8b949c"/>
+  <rect x="0" y="412" width="70" height="40" rx="4" fill="#0b0b0b" stroke="#555b62" stroke-width="2"/>
+  <rect x="40" y="115" width="520" height="410" rx="18" fill="var(--board)"/>
+  <rect x="40" y="115" width="520" height="410" rx="18" fill="none" stroke="#555b62" stroke-width="3"/>
+  <text class="silk" x="74" y="241">USB C</text><text class="silk" x="76" y="437">DC jack</text>`;
   headers.forEach(h => {
     s += groupSvg(h, 'rgba(255,255,255,.6)', 2);
     s += `<rect x="${h.x1}" y="${h.y - 12}" width="${h.x2 - h.x1}" height="24" rx="2" fill="#0b0b0b"/>`;
@@ -222,8 +224,8 @@ function boardSvg() {
       const x = h.x0 + i * PITCH;
       s += `<rect x="${x - 5}" y="${h.y - 5}" width="10" height="10" fill="#000" stroke="#4a4a4a" stroke-width="1.5"/>`;
       if (nm) s += h.y === TOPY
-        ? `<text class="silk" transform="translate(${x + 4} 160) rotate(-90)" text-anchor="end">${nm}</text>`
-        : `<text class="silk" transform="translate(${x + 4} 482) rotate(-90)" text-anchor="start">${nm}</text>`;
+        ? `<text class="silk" transform="translate(${x + 4} ${LABEL_TOP}) rotate(-90)" text-anchor="end">${nm}</text>`
+        : `<text class="silk" transform="translate(${x + 4} ${LABEL_BOT}) rotate(-90)" text-anchor="start">${nm}</text>`;
     });
   });
   s += `<text class="silk" x="300" y="300" text-anchor="middle" opacity=".75">AIDriver board</text>`;
@@ -294,6 +296,7 @@ const svg = document.getElementById('svg'), world = document.getElementById('wor
 const lensB = document.getElementById('lensB'), lensS = document.getElementById('lensS');
 const stage = document.getElementById('stage');
 let cur = 0, mis = 'swap', anim = 0, playT = 0;
+let frozen = null; // ?t= capture mode: {k} = how far the new wire is drawn (0–1)
 
 function render(animate) {
   const st = STEPS[cur];
@@ -322,7 +325,7 @@ function render(animate) {
     return `<g>${reduce ? '' : '<animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/>'}<rect x="${x - 9}" y="${y}" width="17" height="${len + 10}" rx="5" fill="${col}"/>
     <text class="silk" ${t} style="fill:${ink}">${txt}</text></g>`;
   };
-  const boardTag = (p, col, ink) => p.top ? tag(p.x, 160, false, p.name, col, ink) : tag(p.x, 482, true, p.name, col, ink);
+  const boardTag = (p, col, ink) => p.top ? tag(p.x, LABEL_TOP, false, p.name, col, ink) : tag(p.x, LABEL_BOT, true, p.name, col, ink);
   const sensorTag = i => tag(sx(i), 160, true, SNAMES[i], 'var(--hi)', '#14181c');
   if (cur === 0) SNAMES.forEach((_, i) => marks += sensorTag(i));
   if (st.add) {
@@ -361,7 +364,8 @@ function render(animate) {
     drawLens(lensS, 'clipS', 'clipSc', sFocus, {cx: 935, cy: 380, r: 68}, 2, 'Sensor end', 1);
   }
 
-  if (animate && st.add && !reduce) drawOn();
+  if (frozen) wireAt(frozen.k);
+  else if (animate && st.add && !reduce) drawOn();
   updateUi();
 }
 
@@ -389,22 +393,26 @@ function drawLens(g, clip, clipC, f, L, zDefault, cap, capSide) {
     ${capSide < 0 ? `<text class="lens-cap" x="${L.cx - L.r - 10}" y="${L.cy + 5}" text-anchor="end">${cap}</text>` : `<text class="lens-cap" x="${L.cx}" y="${L.cy + L.r + 22}" text-anchor="middle">${cap}</text>`}`;
 }
 
-function drawOn() {
-  cancelAnimationFrame(anim);
+const DRAW_DUR = 1.3; // seconds for a new wire to draw itself
+// show the step's new wire drawn to fraction k (0–1, eased); its far plug appears when it is done
+function wireAt(k) {
   const paths = [...world.querySelectorAll('path[data-k="new"]')];
   const plugs = [...world.querySelectorAll('[data-k="plug"]')];
   if (!paths.length) return;
-  const L = paths[0].getTotalLength();
+  const L = paths[0].getTotalLength(), e = 1 - (1 - Math.min(1, k)) ** 3;
   // the gap is longer than the path, so no tail of the wire shows before it is drawn
-  paths.forEach(p => { p.setAttribute('stroke-dasharray', `${L} ${L + 40}`); p.setAttribute('stroke-dashoffset', L); });
-  plugs.forEach((p, i) => p.setAttribute('opacity', i % 2 ? 0 : 1));
-  const t0 = performance.now(), dur = 1300;
+  paths.forEach(p => { p.setAttribute('stroke-dasharray', `${L} ${L + 40}`); p.setAttribute('stroke-dashoffset', L * (1 - e)); });
+  plugs.forEach((p, i) => p.setAttribute('opacity', k >= 1 || i % 2 === 0 ? 1 : 0));
+}
+function drawOn() {
+  cancelAnimationFrame(anim);
+  const t0 = performance.now();
   const tick = t => {
-    const k = Math.min(1, (t - t0) / dur), e = 1 - (1 - k) ** 3;
-    paths.forEach(p => p.setAttribute('stroke-dashoffset', L * (1 - e)));
-    if (k >= 1) { plugs.forEach(p => p.setAttribute('opacity', 1)); return; }
-    anim = requestAnimationFrame(tick);
+    const k = Math.min(1, (t - t0) / 1000 / DRAW_DUR);
+    wireAt(k);
+    if (k < 1) anim = requestAnimationFrame(tick);
   };
+  wireAt(0);
   anim = requestAnimationFrame(tick);
 }
 
@@ -461,8 +469,19 @@ let lastSmall = null;
 const ro = new ResizeObserver(() => { const s = stage.clientWidth < 600; if (s !== lastSmall) { lastSmall = s; render(false); } });
 ro.observe(stage);
 $('play').textContent = PLAY;
-render(false);
-if (EMBED && !reduce) startPlay(true);
+// ?t=seconds (for making the GIF): show the exact frame at that point in the embedded loop
+const q = new URLSearchParams(location.search);
+if (q.has('t')) {
+  const T = +q.get('t'), STEP = 3.6;
+  const step = Math.min(LAST_PLAYED, Math.floor(T / STEP)), local = T - step * STEP;
+  cur = step; frozen = {k: local / DRAW_DUR};
+  lastSmall = stage.clientWidth < 600; // so the resize observer does not re-render
+  render(false);
+  svg.pauseAnimations(); svg.setCurrentTime(local);
+} else {
+  render(false);
+  if (EMBED && !reduce) startPlay(true);
+}
 }
 </script>
 </body>
