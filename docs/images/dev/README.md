@@ -15,7 +15,7 @@ python3 docs/images/dev/step4.py           # -> dev/step_4_omni.png  (motors + o
 python3 docs/images/dev/split_step4.py     # -> step_4a_omni.png + step_4b_omni.png (steps 5 and 6)
 python3 docs/images/dev/fix_step4a.py      # -> step_4a_omni.png: axle tab and caption back in front of the motor, "cables face inwards" note (needs the Loma font, fonts-tlwg-loma)
 python3 docs/images/dev/step5.py           # -> step_5_wheels.png    (step 7: wheels onto the motors)
-python3 docs/images/dev/renumber.py        # last: redraws every step badge (smooth disc, Loma digits), step_1.png included
+python3 docs/images/dev/renumber.py        # last: magenta -> red, removes the panel frames, redraws every step badge (smooth disc, Loma digits) and trims to a 12 px margin; step_1.png included
 ```
 
 Outputs without `dev/` go in `docs/images/`. The output file names keep the old step numbers; `renumber.py` puts the current step number on each badge.

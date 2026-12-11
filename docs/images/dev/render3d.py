@@ -116,10 +116,11 @@ def render(scene, scale, origin, canvas, ss=4, line=LINE):
 
 
 # ------------------------------------------------------------------ parts
-def omni_wheel(sc, c=(0, 0, 0)):
-    """Single-row omni wheel centred at c (mid-width on the axle). Bush both sides."""
+def omni_wheel(sc, c=(0, 0, 0), bore=3.2):
+    """Single-row omni wheel centred at c (mid-width on the axle). Bush both sides.
+    bore: hole radius, mm (step 2 uses a bigger one so the drawn + axle fits inside it)."""
     cx, cy, cz = c
-    N, WID, R, R_CORE, BORE = 10, 14.0, 17.0, 13.6, 3.2
+    N, WID, R, R_CORE, BORE = 10, 14.0, 17.0, 13.6, bore
     RC, RMAX, REND, HALF = 17.1, 3.2, 2.3, 3.5
     x0 = cx - WID / 2
     o = (x0, cy, cz)
@@ -174,6 +175,47 @@ def cross_axle(sc, x0, x1, c=(0, 0), arm=3.0, t=1.5):
         sc.quad(*[(x0, y, z) for y, z in pts], sc.nid(f"ax_end0_{tag}"))
 
 
+def rounded_plate(sc, o, U, V, Nrm, u1, v0, v1, w0, w1, radii, tag, n=10):
+    """Flat plate: rounded rectangle u 0..u1, v v0..v1 in the plane o + u*U + v*V, extruded along
+    Nrm from w0 to w1. radii: corner radii for (u0v0, u1v0, u1v1, u0v1); 0 = square corner.
+    Each straight side is its own face; a rounded corner is split between its two sides, so the
+    line between them falls mid-arc (where the edge turns), as in the original drawings."""
+    o, U, V, Nrm = map(np.asarray, (o, U, V, Nrm))
+    corners = [(0.0, v0, (1, 1)), (u1, v0, (-1, 1)), (u1, v1, (-1, -1)), (0.0, v1, (1, -1))]
+    side = [sc.nid(f"{tag}_s{k}") for k in range(4)]      # side k runs from corner k to corner k+1
+    pts = []                                               # (u, v, id of the side leaving this point)
+    for k, (cu, cv, (du, dv)) in enumerate(corners):
+        r = radii[k]
+        if r <= 0:
+            pts.append((cu, cv, side[k]))
+            continue
+        mu, mv = cu + du * r, cv + dv * r                  # arc centre
+        start = -math.pi + k * math.pi / 2                 # outline runs anticlockwise in (u, v)
+        for i in range(n + 1):
+            t = start + (math.pi / 2) * i / n
+            pts.append((mu + r * math.cos(t), mv + r * math.sin(t), side[k - 1] if i < n / 2 else side[k]))
+    P = lambda u, v, w: o + u * U + v * V + w * Nrm
+    m = len(pts)
+    for i in range(m):
+        (ua, va, ida), (ub, vb, _) = pts[i], pts[(i + 1) % m]
+        sc.quad(P(ua, va, w0), P(ub, vb, w0), P(ub, vb, w1), P(ua, va, w1), ida)
+    cu_, cv_ = u1 / 2, (v0 + v1) / 2
+    for w, cap in ((w0, sc.nid(f"{tag}_c0")), (w1, sc.nid(f"{tag}_c1"))):
+        for i in range(m):
+            (ua, va, _), (ub, vb, _) = pts[i], pts[(i + 1) % m]
+            c = P(cu_, cv_, w)
+            sc.tris.append((c, P(ua, va, w), P(ub, vb, w)))
+            sc.ids.append(cap)
+
+
+def ply_axle(sc, length, arm=4.2, t=1.5, r=1.8):
+    """+ axle as laser cut: a full-width flat ply (rounded corners in its own plane) with a second ply
+    slotted through it, drawn as its upper and lower halves so the flat ply stays one solid piece."""
+    rounded_plate(sc, (0, 0, 0), X, Y, Z, length, -arm, arm, -t, t, (r, r, r, r), "axh")
+    rounded_plate(sc, (0, 0, 0), X, Z, Y, length, t, arm, -t, t, (0, 0, r, r), "axv_up")
+    rounded_plate(sc, (0, 0, 0), X, Z, Y, length, -arm, -t, -t, t, (r, r, 0, 0), "axv_dn")
+
+
 def tt_wheel(sc, c=(0, 0, 0), facing=1):
     """TT wheel, 65 x 26 mm, centred at c. facing=+1: hub opening faces +x (towards viewer side)."""
     cx, cy, cz = c
@@ -210,5 +252,17 @@ def tt_wheel(sc, c=(0, 0, 0), facing=1):
         rev(o, ax, e1, e2, [(WID - REC + 0.02, 10.5), (WID - REC + 0.02, 17.5)], sc.new_id(),
             n=10, a0=a0, a1=a0 + math.radians(40))
     rev(o, ax, e1, e2, [(WID - REC, 6.5), (WID - 0.5, 6.5)], sc.nid("tt_boss"))
-    rev(o, ax, e1, e2, [(WID - 0.5, 2.9), (WID - 0.5, 6.5)], sc.nid("tt_boss_f"))
-    rev(o, ax, e1, e2, [(2.0, 2.9), (WID - 0.5, 2.9)], sc.nid("tt_bore"))
+    # TT shaft hole: a 5.8 mm circle with two flats 3.7 mm apart (the motor shaft's double-D shape)
+    RB, FLAT, NB = 2.9, 1.85, 96
+    O, AX, E1, E2 = map(np.asarray, (o, ax, e1, e2))
+    def bore_pt(s, k):
+        t = 2 * math.pi * k / NB
+        r = min(RB, FLAT / max(abs(math.sin(t)), 1e-9))
+        return O + s * AX + r * (math.cos(t) * E1 + math.sin(t) * E2)
+    def boss_pt(s, k):
+        t = 2 * math.pi * k / NB
+        return O + s * AX + 6.5 * (math.cos(t) * E1 + math.sin(t) * E2)
+    face, bore = sc.nid("tt_boss_f"), sc.nid("tt_bore")
+    for k in range(NB):
+        sc.quad(bore_pt(WID - 0.5, k), bore_pt(WID - 0.5, k + 1), boss_pt(WID - 0.5, k + 1), boss_pt(WID - 0.5, k), face)
+        sc.quad(bore_pt(2.0, k), bore_pt(2.0, k + 1), bore_pt(WID - 0.5, k + 1), bore_pt(WID - 0.5, k), bore)

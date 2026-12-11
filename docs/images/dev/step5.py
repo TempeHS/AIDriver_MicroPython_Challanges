@@ -75,7 +75,9 @@ def dashed(draw, a, b, dash=5, gap=4, width=1, fill=RED):
         draw.line((x0 + ux * t, y0_ + uy * t, x0 + ux * e, y0_ + uy * e), fill=fill, width=width)
         t += dash + gap
 
-def arrow(draw, a, b, fill=RED):
+ARROW = (255, 0, 0, 255)           # push arrows: pure red, as in the original artwork
+
+def arrow(draw, a, b, fill=ARROW):
     draw.line((a, b), fill=fill, width=2)
     ang = math.atan2(b[1] - a[1], b[0] - a[0])
     for s in (-1, 1):

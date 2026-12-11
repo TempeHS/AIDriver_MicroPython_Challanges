@@ -1,7 +1,7 @@
 """Step 2 (first part): slide the omni wheel onto the middle of the axle.
 
 Laid out like step_1.png: parts + red push arrow, big black arrow, result.
-The axle is the original assembled-axle drawing cut from step_1.png; only the wheel is rendered.
+The wheel and a short + axle are rendered in 3D; the step 1 axle drawing only sets where the axle sits.
 Writes docs/images/step_2_omni_axle.png.
 """
 import math, os
@@ -15,14 +15,14 @@ step1 = Image.open(os.path.join(HERE, "source", "step_1.png")).convert("RGBA")
 step2 = Image.open(os.path.join(HERE, "source", "step_2.png")).convert("RGBA")
 
 S = 2.2                     # px per mm (matches the step 1 axle: ~95 px long = ~43 mm)
-RED = (255, 90, 90, 255)
+RED = (255, 0, 0, 255)           # pure red, as in the original artwork
 C30, S30 = r.C30, r.S30
 
 def P(o, p):
     x, y, z = p
     return (o[0] + (x - y) * C30 * S, o[1] + ((x + y) * S30 - z) * S)
 
-# ---------------------------------------------------------------- the axle, cut from step 1
+# ---------------------------------------------------------------- where the step 1 axle sits
 BOX = (370, 130, 462, 198)
 axle = step1.crop(BOX)
 ink = Image.fromarray(((np.asarray(axle.convert("L")) < 200) * 255).astype(np.uint8), "L")
@@ -39,21 +39,6 @@ def axis_px(t):                                          # crop pixel on the axl
 AXLE = (t1 - t0) / S                                     # axle length, mm
 A0 = axis_px(t0)                                         # far (up-left) end of the axle
 
-def paste_axle(img, origin, mask=None):
-    """Place the axle so its far end sits at world x = 0 for this origin."""
-    off = (round(origin[0] - A0[0]), round(origin[1] - A0[1]))
-    part = axle.copy()
-    if mask is not None:
-        m = mask.crop((off[0], off[1], off[0] + axle.width, off[1] + axle.height))
-        part.putalpha(ImageChops.multiply(axle.getchannel("A"), m))
-    img.alpha_composite(part, off)
-
-def wheel(img, origin, x_centre):
-    sc = r.Scene()
-    r.omni_wheel(sc, (x_centre, 0, 0))
-    lay, _, _ = r.render(sc, S, origin, img.size, line=r.LINE)
-    img.alpha_composite(lay)
-
 # ---------------------------------------------------------------- frame: step 1's, with step 2's badge
 out = step1.copy()
 d = ImageDraw.Draw(out)
@@ -64,19 +49,30 @@ ImageDraw.Draw(disc).ellipse((1, 1, 61, 61), fill=255)
 out.paste(step2.crop((0, 0, 64, 64)), (0, 0), disc)
 out.paste(arrow, (258, 142))
 
-# left: wheel lined up beyond the axle's end (the axle is nearer the viewer, so it goes on top)
-OL = (152.0, 166.0)
-wheel(out, OL, -33.0)
-paste_axle(out, OL)
+# the wheel's bore is drawn bigger than in later steps so the + axle fits inside it
+BORE = 4.7
 
-# right: wheel in the middle of the axle; the axle shows in front of the wheel only past its front bush
+# The axle is drawn in 3D (not cut from step 1) so it is short and its + section fits the wheel's
+# (two slotted plies with rounded corners, as in the original drawing)
+# bore: arm 4.2 mm, ply 1.5 mm -> corners 4.46 mm from the centre, inside BORE.
+AXLE_LEN, ARM, PLY = 32.0, 4.2, 1.5
+CORNER = 1.8                            # rounded ply corners, like the step 1 drawing
+SHIFT = (AXLE - AXLE_LEN) / 2           # keep each axle centred where the step 1 axle was
+
+def parts(img, origin, wheel_x):
+    sc = r.Scene()
+    r.omni_wheel(sc, (wheel_x, 0, 0), bore=BORE)
+    r.ply_axle(sc, AXLE_LEN, arm=ARM, t=PLY, r=CORNER)
+    lay, _, _ = r.render(sc, S, origin, img.size, line=r.LINE)
+    img.alpha_composite(lay)
+
+# left: wheel lined up beyond the axle's far end
+OL = (152.0, 166.0)
+parts(out, P(OL, (SHIFT, 0, 0)), -33.0 - SHIFT)
+
+# right: wheel in the middle of the axle
 OR = (370.0, 145.0)
-paste_axle(out, OR)
-wheel(out, OR, AXLE / 2)
-corners = [P(OR, (x, y, z)) for x in (AXLE / 2 + 9.4, AXLE + 4) for y in (-7, 7) for z in (-7, 7)]
-import caster
-front_mask = L.polygon_mask(out.size, caster._hull(corners))
-paste_axle(out, OR, front_mask)
+parts(out, P(OR, (SHIFT, 0, 0)), AXLE_LEN / 2)
 
 # red push arrow under the parts, along the axle direction (like step 1)
 d = ImageDraw.Draw(out)

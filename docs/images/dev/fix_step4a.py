@@ -29,10 +29,10 @@ ink = g.point(lambda v: 255 if v < 235 else 0).filter(ImageFilter.MaxFilter(3))
 im.paste(orig.crop(box), TOP, ink)
 
 # note: both motors' cables face inwards (towards the middle of the robot), styled like the
-# magenta call-out in step 6. Drawn at 4x and scaled down for smooth lines.
+# red like the original guide marks. Drawn at 4x and scaled down for smooth lines.
 FONT = "/usr/share/fonts/opentype/tlwg/Loma.otf"   # humanist sans close to the caption lettering
 K = 4
-MAG = (255, 0, 255, 255)
+MAG = (255, 0, 0, 255)          # pure red, as in the original artwork
 LINES = ["Both motors: cables face", "inwards (to the middle)"]
 TEXT_XY = (22, 456)
 CIRCLES = [((218, 436), 17), ((292, 473), 17)]       # left motor cables, right motor cables

@@ -7,9 +7,14 @@ so every later step moved up by one. Step 5 was then split into
 Every badge (step 1 too) is redrawn from scratch: the originals have a hard-edged disc, so the disc
 is drawn smooth at 8x and scaled down, with Loma digits (a humanist sans close to the original
 Gill Sans-style numbers; package fonts-tlwg-loma).
+
+It also turns the original artwork's magenta call-outs (steps 3 and 6) red, to match the red guide marks,
+and removes the grey rounded frame around each panel (the frames sat at different margins and ran
+off the image edges; the docs put each step on its own card instead), then trims every image to its
+drawing with the same margin.
 """
 import os
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.dirname(HERE)
@@ -64,11 +69,81 @@ def badge(n):
            stroke_width=3, stroke_fill=(255, 255, 255, 255))   # 3/8 px heavier, like the originals
     return big.resize((N, N), Image.BOX)   # box: Lanczos rings at the disc edge
 
+FRAME_GREY, MARGIN = 102, 12
+
+def _runs(idx):
+    """Group sorted indices into runs of consecutive values -> list of (first, last)."""
+    out = []
+    for i in idx:
+        if out and i == out[-1][1] + 1:
+            out[-1][1] = i
+        else:
+            out.append([i, i])
+    return out
+
+def remove_frames(im):
+    """Find each panel frame (long straight runs of FRAME_GREY), fit its rounded rectangle and
+    whiten the grey along it. Black drawing lines that cross the frame are kept."""
+    g = im.convert("L")
+    rgb = im.convert("RGB")
+    W, H = im.size
+    px = rgb.load()
+    grey = Image.new("L", im.size, 0)
+    gp = grey.load()
+    for y in range(H):
+        for x in range(W):
+            r, gg, b = px[x, y]
+            if max(r, gg, b) - min(r, gg, b) < 6 and abs(r - FRAME_GREY) <= 6:
+                gp[x, y] = 255
+    rows = [y for y in range(H) if sum(gp[x, y] > 0 for x in range(W)) > W * 0.3]
+    cols = [x for x in range(W) if sum(gp[x, y] > 0 for y in range(H)) > H * 0.3]
+    rr, cc = _runs(rows), _runs(cols)
+    if len(cc) < 2 or len(rr) < 2:
+        return
+    x0, x1 = (cc[0][0] + cc[0][1]) / 2, (cc[-1][0] + cc[-1][1]) / 2
+    band = Image.new("L", im.size, 0)
+    for i in range(0, len(rr) - 1, 2):                   # one frame per pair of horizontal sides
+        y0, y1 = (rr[i][0] + rr[i][1]) / 2, (rr[i + 1][0] + rr[i + 1][1]) / 2
+        best = None
+        for rad in range(6, 50, 2):                      # corner radius that covers most frame grey
+            m = Image.new("L", im.size, 0)
+            ImageDraw.Draw(m).rounded_rectangle((x0, y0, x1, y1), radius=rad, outline=255, width=3)
+            hit = ImageChops.multiply(m, grey).histogram()[255]
+            if best is None or hit > best[0]:
+                best = (hit, m)
+        band = ImageChops.lighter(band, best[1])
+    band = band.filter(ImageFilter.MaxFilter(7))          # cover the anti-aliased edges too
+    bp, ip, lp = band.load(), im.load(), g.load()
+    for y in range(H):
+        for x in range(W):
+            if bp[x, y] and lp[x, y] >= 70:                # keep black ink crossing the frame
+                r, gg, b, a = ip[x, y]
+                if max(r, gg, b) - min(r, gg, b) < 12:     # grey only: leave red marks alone
+                    ip[x, y] = (255, 255, 255, 255)
+
+def trim(im):
+    """Crop to the drawing plus MARGIN on the right and bottom; the badge keeps the top-left corner."""
+    ink = im.convert("L").point(lambda v: 255 if v < 235 else 0)
+    box = ink.getbbox()
+    return im.crop((0, 0, min(im.width, box[2] + MARGIN), min(im.height, box[3] + MARGIN)))
+
+def magenta_to_red(im):
+    """Magenta (and its anti-aliased tints, r and b both well above g) -> the same shade of red."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if r - g > 18 and b - g > 18:
+                px[x, y] = (r, g, g, a)
+
 for name, n in BADGES.items():
     path = os.path.join(IMG, name)
     src = os.path.join(HERE, "source", name) if name in FROM_SOURCE else path
     im = Image.open(src).convert("RGBA")
+    magenta_to_red(im)
+    remove_frames(im)
     clear_corner(im)
     im.alpha_composite(badge(n))
+    im = trim(im)
     im.convert("RGB").save(path)
     print(f"{name}: badge {n}")
