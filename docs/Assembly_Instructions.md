@@ -105,7 +105,7 @@ The robot uses an **RCWL-1601** ultrasonic sensor. Connect its **VCC to 3.3V, no
 
 **Check your completed robot. It should look like this.**
 
-![Completed robot](images/step_10_completed_robot.png)
+![Completed robot from the top (left) and underneath (right)](images/step_11_completed_robot.jpg "Completed robot: top and underneath")
 
 ## Step 12 - Test the Hardware
 
