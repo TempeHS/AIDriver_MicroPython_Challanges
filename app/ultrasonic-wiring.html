@@ -399,7 +399,7 @@ function wireAt(k) {
   const paths = [...world.querySelectorAll('path[data-k="new"]')];
   const plugs = [...world.querySelectorAll('[data-k="plug"]')];
   if (!paths.length) return;
-  const c = Math.min(1, k), L = paths[0].getTotalLength();
+  const c = Math.max(0, Math.min(1, k)), L = paths[0].getTotalLength();
   const e = c < 0.5 ? 4 * c ** 3 : 1 - (2 - 2 * c) ** 3 / 2; // ease in and out: no sudden jump at the start
   // the gap is longer than the path, so no tail of the wire shows before it is drawn
   paths.forEach(p => { p.setAttribute('stroke-dasharray', `${L} ${L + 40}`); p.setAttribute('stroke-dashoffset', L * (1 - e)); });
@@ -408,8 +408,10 @@ function wireAt(k) {
 function drawOn() {
   cancelAnimationFrame(anim);
   const t0 = performance.now();
-  const tick = t => {
-    const k = Math.min(1, (t - t0) / 1000 / DRAW_DUR);
+  // performance.now(), not the rAF timestamp: in a lazy-loaded iframe (the docs page) the two
+  // clocks can differ by seconds, which made k negative and the wire flicker
+  const tick = () => {
+    const k = Math.min(1, (performance.now() - t0) / 1000 / DRAW_DUR);
     wireAt(k);
     if (k < 1) anim = requestAnimationFrame(tick);
   };

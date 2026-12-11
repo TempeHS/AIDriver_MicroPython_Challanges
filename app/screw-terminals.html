@@ -440,7 +440,10 @@ function lensSvg(st, m, t, holeOf) {
 }
 
 // ---- animation loop ----
-function loop(now) {
+function loop() {
+  // performance.now(), not the rAF timestamp: in a lazy-loaded iframe (the docs page) the two
+  // clocks can differ by seconds, which threw the wire animation out of step
+  const now = performance.now();
   const t = frozen ? frozen.t : (now - t0) / 1000;
   frame(t, frozen ? frozen.t : now / 1000);
   if (!frozen && !reduce) requestAnimationFrame(loop);
