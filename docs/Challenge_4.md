@@ -42,12 +42,20 @@ flowchart TD
 
 ## Step 1
 
-1. Make sure your battery power switch is off.
-2. Navigate to [https://lab-micropython.arduino.cc/](https://lab-micropython.arduino.cc/).
-3. Sign in with Google (use your @education.nsw.gov.au account).
-4. Follow these instructions to connect, code and save:
+You need **Chrome** or **Edge** on a computer or Chromebook (Firefox and Safari can't connect to the robot).
 
-![Animated connection instructions](images/instructions.gif "Animated connection instructions")
+1. Make sure your battery power switch is off.
+2. Open the [AIDriver Simulator](https://tempehs.github.io/AIDriver_MicroPython_Challanges/simulator.html).
+3. Plug your robot into your computer with a USB cable.
+4. Press **Connect robot** above the code editor.
+5. Select your robot in the list (usually **Board CDC** followed by a port such as `COM5`) and press **Connect**.
+6. Check the status says **Pico connected**.
+7. Write your code in the simulator's code editor, then press **Upload** and wait for `✅ Uploaded to robot as main.py`.
+
+![Animated simulator connection and upload instructions](images/simulator_connect_upload.gif "Animated simulator connection and upload instructions")
+
+> [!Note]
+> If you can't use the simulator, follow [Upload from Arduino MicroPython Lab](Assembly_Instructions.md#upload-from-arduino-micropython-lab) instead. For error messages see [Common Errors - Problems uploading from the simulator](Common_Errors.md#10-problems-uploading-from-the-simulator).
 
 ## Step 2
 
