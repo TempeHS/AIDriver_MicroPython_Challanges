@@ -185,7 +185,7 @@ const SerialLink = (function () {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 500));
-      let ports = [];
+      let ports;
       try {
         ports = await navigator.serial.getPorts();
       } catch (error) {

@@ -144,15 +144,15 @@ app/
     └── robot.svg       # Robot sprite
 ```
 
-## Dependencies (CDN)
+## Dependencies
 
 - Bootstrap 5.3 - UI framework
 - Bootstrap Icons - Icon library
 - ACE Editor - Code editor
-- Skulpt - Python interpreter
+- Skulpt - Python interpreter (stored in `vendor/skulpt/`)
 - Blockly - Block editor (Frog Hop page only)
 
-All dependencies are loaded from CDN - no npm install required!
+Everything except Skulpt is loaded from CDN - no npm install required to run the app!
 
 ## Browser Support
 

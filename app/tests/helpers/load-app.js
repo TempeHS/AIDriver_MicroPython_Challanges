@@ -55,8 +55,8 @@ const indirectEval = eval;
 let skulptLoaded = false;
 
 /**
- * Load Skulpt 1.2.0 (the version simulator.html pulls from the CDN) from the
- * `skulpt` dev dependency. Safe to call more than once.
+ * Load Skulpt from app/vendor/skulpt, the same files simulator.html uses.
+ * Safe to call more than once.
  * @returns {object} The global Sk object.
  */
 function loadSkulpt() {
@@ -64,7 +64,7 @@ function loadSkulpt() {
   window.setImmediate = (fn, ...args) => setTimeout(() => fn(...args), 0);
   if (!skulptLoaded) {
     delete window.Sk;
-    const dist = path.dirname(require.resolve("skulpt/dist/skulpt.min.js"));
+    const dist = path.join(__dirname, "..", "..", "vendor", "skulpt");
     indirectEval(fs.readFileSync(path.join(dist, "skulpt.min.js"), "utf8"));
     indirectEval(fs.readFileSync(path.join(dist, "skulpt-stdlib.js"), "utf8"));
     skulptLoaded = true;

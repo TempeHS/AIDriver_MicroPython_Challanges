@@ -1,0 +1,7 @@
+# Unit tests (project/tests)
+pytest~=9.2
+
+# Image scripts (docs/images/dev); cairosvg also needs the libcairo2 system package
+numpy~=2.6
+Pillow~=13.0
+cairosvg~=2.9

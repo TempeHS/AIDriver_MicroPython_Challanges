@@ -38,7 +38,7 @@
 
 - **Validation failures**: Prevent execution and surface errors before Skulpt runs.
 - **Runtime errors**: Routed through `handleError()` which extracts line numbers, annotates the editor, and logs formatted messages.
-- **Infinite loops**: Skulpt's `killableWhile`/`killableFor` suspensions and yields let `stop()` interrupt any loop, in both normal and step mode.
+- **Infinite loops**: Skulpt's `killableWhile`/`killableFor` suspensions and yields let `stop()` interrupt any loop, in both normal and step mode. The `Sk.delay` handler resumes most loop passes at once and gives the page a turn every 8 ms or 100 passes, so the robot can't roll on between a sensor reading and the brake.
 
 ## Extending the Pipeline
 

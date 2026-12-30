@@ -1,6 +1,6 @@
 /**
  * Runtime tests that load the real simulator modules (js/*.js) and execute
- * learner code with the real Skulpt interpreter (same version as the CDN).
+ * learner code with the real Skulpt interpreter (the files simulator.html loads).
  */
 
 const {

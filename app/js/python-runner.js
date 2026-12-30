@@ -382,8 +382,10 @@ def ticks_diff(t1, t2):
       Sk.configure({
         output: this.handleOutput.bind(this),
         read: this.handleRead.bind(this),
-        yieldLimit: 100, // Yield every 100 ops to prevent blocking
+        yieldLimit: 100, // Yield after 100 ms of running without a pause
         execLimit: Number.MAX_SAFE_INTEGER,
+        // Pause on every loop pass; the "Sk.delay" handler below decides
+        // whether that pause lets the page run
         killableFor: true,
         killableWhile: true,
         __future__: Sk.python3,
@@ -412,12 +414,47 @@ def ticks_diff(t1, t2):
         Sk.setTimeout ? Sk.setTimeout.toString().substring(0, 80) : "undefined",
       );
 
+      // Loop passes continue at once until the slice is used up, then the page
+      // gets a turn. Pausing for the page on every pass would let the robot roll
+      // on between a sensor reading that ends a loop and the brake after it.
+      const SLICE_MS = 8;
+      const SLICE_PASSES = 100;
+      let sliceStart = Date.now();
+      let slicePasses = 0;
+      const startSlice = () => {
+        sliceStart = Date.now();
+        slicePasses = 0;
+      };
+
       // Compile and run
       const promise = Sk.misceval.asyncToPromise(
         () => Sk.importMainWithBody("<stdin>", false, code, true),
         {
           "Sk.debug": function (susp) {
             return self.handleStepSuspension(susp, isStale);
+          },
+          "Sk.delay": function (susp) {
+            if (isStale()) {
+              throw stopError();
+            }
+            self.processCommandQueue();
+
+            slicePasses += 1;
+            if (
+              slicePasses < SLICE_PASSES &&
+              Date.now() - sliceStart < SLICE_MS
+            ) {
+              return Promise.resolve().then(() => susp.resume());
+            }
+            return new Promise((resolve) => {
+              Sk.global.setImmediate(resolve);
+            }).then(() => {
+              if (isStale()) {
+                throw stopError();
+              }
+              startSlice();
+              return susp.resume();
+            });
           },
           // Handle time.sleep promises with pause support
           "Sk.promise": function (susp) {
@@ -471,6 +508,7 @@ def ticks_diff(t1, t2):
               if (isStale()) {
                 throw stopError();
               }
+              startSlice();
               // CRITICAL: Set the result and call resume() to continue Python
               susp.data.result = value;
               console.log(

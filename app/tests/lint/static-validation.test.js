@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 const glob = require("glob");
-const { ESLint } = require("eslint");
 const { HTMLHint } = require("htmlhint");
 
 jest.setTimeout(60000);
@@ -20,15 +20,23 @@ const globOptions = {
 };
 
 describe("Static validation", () => {
-  test("JavaScript files pass ESLint", async () => {
-    const eslint = new ESLint({ cwd: appRoot });
-    const results = await eslint.lintFiles(["**/*.js"]);
+  // ESLint 10 uses dynamic import(), which Jest's sandbox blocks, so run its CLI
+  test("JavaScript files pass ESLint", () => {
+    const eslintBin = path.join(
+      path.dirname(require.resolve("eslint/package.json")),
+      "bin",
+      "eslint.js",
+    );
+    const result = spawnSync(
+      process.execPath,
+      [eslintBin, "--quiet", "--no-color", "."],
+      { cwd: appRoot, encoding: "utf8" },
+    );
 
-    const errorResults = ESLint.getErrorResults(results);
-    if (errorResults.length > 0) {
-      const formatter = await eslint.loadFormatter("stylish");
-      const output = formatter.format(errorResults);
-      throw new Error(`ESLint reported errors\n${output}`);
+    if (result.status !== 0) {
+      throw new Error(
+        `ESLint reported errors\n${result.stdout}${result.stderr}`,
+      );
     }
   });
 

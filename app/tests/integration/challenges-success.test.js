@@ -127,7 +127,7 @@ def turn(rotate, seconds):
     my_robot.brake()
     hold_state(0.2)
 
-QUARTER_TURN = 0.3
+QUARTER_TURN = 0.305
 `;
 
 /**

@@ -45,7 +45,7 @@ beforeEach(() => {
 ```
 
 - `loadModules(files)` evaluates the files as global scripts (top-level `const` becomes `var`), so each module (`Simulator`, `PythonRunner`, `App`, ...) is published on `window`, replacing the placeholder mocks from `tests/setup.js`. Calling it again gives fresh module state.
-- `loadSkulpt()` loads Skulpt from the `skulpt` dev dependency, pinned to the same version `simulator.html` loads from the CDN, so learner Python runs through the real interpreter.
+- `loadSkulpt()` loads Skulpt from `app/vendor/skulpt/`, the same files `simulator.html` uses, so learner Python runs through the real interpreter.
 - `captureDebugPanel()` swaps in a recorder for debug-panel output; `makeRobot()` returns a fresh `App.robot`-shaped state.
 - `tests/integration/real-runtime.test.js` is a compact example of running Python end to end.
 
